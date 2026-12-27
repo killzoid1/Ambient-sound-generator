@@ -1,0 +1,3550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almost in F — Генератор медитативной музыки</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Literata:opsz,wght@7..72,400&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(ellipse at 20% 0%, #172038 0%, #0b101d 55%, #070a12 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(17, 25, 44, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .glass-soft {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #fbbf24;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: none;
+      border-radius: 999px;
+      background: #fbbf24;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+    }
+    .inst-active-glow {
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 8px 24px -8px rgba(251, 191, 36, 0.2);
+    }
+    .pulse-dot {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* --- Ночной чёрный (OLED) --- */
+    :root{--ink:#eef0f3;--mute:#9aa6b2;--line:rgba(255,255,255,.11);--card:#08090c;--btn-bg:#14171f;--sun:#efc9a0;--sea:#8fc3c4}
+    html{background:#000000}
+    body{font-family:'Golos Text',system-ui,sans-serif;background:#000000;color:var(--ink)}
+    body>div:first-of-type{max-width:46rem}
+    body h1,body h2{font-family:'Literata',Georgia,serif;font-weight:400;color:var(--ink)}
+    body header{flex-direction:column;align-items:center;text-align:center;margin-bottom:1.75rem}
+    body header h1{font-size:clamp(2.6rem,9vw,4rem);line-height:1.05}
+    body header p{color:var(--mute);font-size:1rem}
+    body header>div:last-child{justify-content:center}
+    body .grid.lg\:grid-cols-12{display:flex;flex-direction:column;gap:1.25rem}
+    body .glass{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:none;backdrop-filter:none}
+    body .h-56{height:21rem;background:#000000}
+    body button{border-radius:999px;box-shadow:none}
+    body header button,body #btn-stop,body #btn-new-motif,body #btn-random-instruments,body .dur-btn,body #btn-export-wav,body #btn-export-midi{background:var(--btn-bg);border:1px solid rgba(255,255,255,.14);color:var(--ink)}
+    body button:hover{filter:brightness(1.16)}
+    body button:focus-visible,body input:focus-visible,body select:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+    body header button svg,body h2 svg,body #btn-export-wav svg,body #btn-export-midi svg{color:var(--sea)}
+    body #btn-play{background:var(--sun);color:#0d1117;padding:.9rem 2.4rem;font-size:1rem}
+    body .dur-btn[class*="amber"]{background:var(--sun);border-color:var(--sun);color:#0d1117}
+    body #key-badge,body #status-badge+#chord-badge~#key-badge,body #active-ensemble-pills,body #seed-display{display:none}
+    body div:has(>#seed-display){display:none}
+    body #status-badge,body #chord-badge,body #phase-badge,body #bpm-badge{background:rgba(12,14,19,.82);border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--ink)}
+    body #bpm-badge{color:var(--sun)}
+    body input[type="range"]{height:8px;border-radius:999px;background:rgba(255,255,255,.16);cursor:pointer}
+    body input[type="range"]::-webkit-slider-thumb{width:20px;height:20px;background:var(--sun);box-shadow:0 0 0 3px rgba(239,201,160,.18)}
+    body input[type="range"]::-moz-range-thumb{width:20px;height:20px;background:var(--sun);box-shadow:0 0 0 3px rgba(239,201,160,.18)}
+    body #progress-fill{background:var(--sun)}
+    body #progress-track{height:12px;margin:4px 0;background:rgba(255,255,255,.14)}
+    body select,body #input-seed{background:#0d1016;border-color:rgba(255,255,255,.14);color:var(--ink)}
+    body #instruments-list>div{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:.9rem 0}
+    body #instruments-list>div:last-child{border-bottom:0}
+    body [data-toggle]{border:1px solid rgba(255,255,255,.16);background:var(--btn-bg);color:var(--mute);min-width:3.5rem}
+    body [data-toggle][class*="amber"]{background:var(--sea);border-color:var(--sea);color:#0b1318}
+    body #toast{border-color:rgba(255,255,255,.16);background:#0c0f14}
+    @media (prefers-reduced-motion:reduce){body .pulse-dot{animation:none}}
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400/20 selection:text-amber-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
+          Almost in F
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Медленная музыка для тишины, отдыха и сна
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-tranquillity-preset" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-teal-400/20 hover:bg-teal-400/30 text-teal-100 border border-teal-400/45 text-sm font-semibold transition shadow-lg shadow-teal-500/10 cursor-pointer">
+          <i data-lucide="moon-star" class="w-4 h-4 text-teal-300"></i>
+          <span>В духе Almost in F</span>
+        </button>
+        <button id="btn-drone-preset" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-400/20 hover:bg-indigo-400/30 text-indigo-100 border border-indigo-400/45 text-sm font-semibold transition shadow-lg shadow-indigo-500/10 cursor-pointer">
+          <i data-lucide="waves" class="w-4 h-4 text-indigo-300"></i>
+          <span>Дрон-эмбиент (оригинал)</span>
+        </button>
+        <button id="btn-water-diviner-preset" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 text-sky-100 border border-sky-400/45 text-sm font-semibold transition shadow-lg shadow-sky-500/10 cursor-pointer">
+          <i data-lucide="music" class="w-4 h-4 text-sky-300"></i>
+          <span>Water Diviner (рояль)</span>
+        </button>
+        <button id="btn-handpan-test" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-100 border border-emerald-400/45 text-sm font-semibold transition shadow-lg shadow-emerald-500/10 cursor-pointer">
+          <i data-lucide="disc" class="w-4 h-4 text-emerald-300"></i>
+          <span>Тестовое Ханг</span>
+        </button>
+        <button id="btn-randomize-all" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/30 text-sm font-medium transition cursor-pointer">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Новый состав и мотив</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left Column: Visualizer + Player + Export -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Visualizer & Transport Card -->
+        <section class="glass rounded-2xl overflow-hidden shadow-2xl">
+          <div class="relative h-56 sm:h-64 w-full bg-slate-950/70">
+            <canvas id="ambient-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Overlay Info Top -->
+            <div class="absolute top-3 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/75 border border-slate-700/60 text-xs text-slate-300 backdrop-blur">
+                  <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                  <span id="status-text">Готов к генерации</span>
+                </span>
+                <span id="chord-badge" class="px-2.5 py-1 rounded-lg bg-slate-900/75 border border-slate-700/60 text-xs font-medium text-amber-300 backdrop-blur">
+                  Fmaj9
+                </span>
+                <span id="key-badge" class="px-2.5 py-1 rounded-lg bg-slate-900/75 border border-teal-500/35 text-xs font-medium text-teal-200 backdrop-blur">
+                  Тональность: F (+36¢)
+                </span>
+                <span id="phase-badge" class="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-slate-900/75 border border-indigo-400/35 text-xs font-medium text-indigo-200 backdrop-blur">
+                  I. Пробуждение
+                </span>
+                <span id="bpm-badge" class="inline-flex px-2.5 py-1 rounded-lg bg-slate-900/75 border border-amber-400/35 text-xs font-mono font-medium text-amber-200 backdrop-blur">
+                  56 BPM
+                </span>
+              </div>
+              <div class="px-2.5 py-1 rounded-lg bg-slate-900/75 border border-slate-700/60 text-xs text-slate-300 font-mono backdrop-blur">
+                Seed: <span id="seed-display" class="text-teal-300">48291</span>
+              </div>
+            </div>
+
+            <!-- Active Ensemble Pills Bottom -->
+            <div id="active-ensemble-pills" class="absolute bottom-3.5 left-4 right-4 flex flex-wrap gap-1.5 pointer-events-none"></div>
+          </div>
+
+          <!-- Progress & Transport Controls -->
+          <div class="p-4 sm:p-5 space-y-4">
+            <!-- Timeline -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                <span id="time-current">00:00</span>
+                <span id="motif-label" class="font-sans text-slate-400">Мотив: Восходящая медитация</span>
+                <span id="time-total">03:00</span>
+              </div>
+              <div id="progress-track" class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden cursor-pointer relative group" title="Кликните, чтобы перемотать на любую минуту и сравнить фазы">
+                <div id="progress-fill" class="h-full bg-gradient-to-r from-teal-400 via-amber-300 to-indigo-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+                <div class="absolute inset-0 pointer-events-none flex">
+                  <div class="w-[18%] border-r border-slate-950/70"></div>
+                  <div class="w-[20%] border-r border-slate-950/70"></div>
+                  <div class="w-[24%] border-r border-slate-950/70"></div>
+                  <div class="w-[20%] border-r border-slate-950/70"></div>
+                  <div class="w-[18%]"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 select-none">
+                <span>I. Пробуждение</span>
+                <span class="hidden sm:inline">II. Течение</span>
+                <span>III. Глубина</span>
+                <span class="hidden sm:inline">IV. Раскрытие</span>
+                <span>V. Покой</span>
+              </div>
+            </div>
+
+            <!-- Transport Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <button id="btn-play" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm transition shadow-lg shadow-amber-500/20 cursor-pointer">
+                  <i id="play-icon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                  <span id="play-label">Слушать</span>
+                </button>
+                <button id="btn-stop" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700/70 transition cursor-pointer">
+                  <i data-lucide="square" class="w-4 h-4"></i>
+                  <span>Стоп</span>
+                </button>
+                <button id="btn-new-motif" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700/70 transition cursor-pointer" title="Сгенерировать новый мотив с текущими инструментами">
+                  <i data-lucide="shuffle" class="w-4 h-4 text-teal-300"></i>
+                  <span class="hidden sm:inline">Новый мотив</span>
+                </button>
+              </div>
+
+              <!-- Master Volume -->
+              <div class="flex items-center gap-2.5 min-w-[140px]">
+                <i data-lucide="volume-2" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <input id="slider-volume" type="range" min="0" max="100" value="82" class="w-24 sm:w-28" aria-label="Громкость" />
+                <span id="val-volume" class="text-xs font-mono text-slate-400 w-8 text-right">82%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Duration & Export Card -->
+        <section class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-300"></i>
+                <span>Длительность и экспорт трека</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">С плавным вступлением и затуханием в конце</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label for="input-seed" class="text-slate-400">Seed:</label>
+              <input id="input-seed" type="number" min="1" max="999999" value="48291" class="w-24 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-teal-300 font-mono text-xs focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <!-- Duration Presets -->
+          <div class="flex flex-wrap gap-2" id="duration-presets">
+            <button type="button" data-sec="60" class="dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">1 мин</button>
+            <button type="button" data-sec="180" class="dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-400/40 transition cursor-pointer">3 мин</button>
+            <button type="button" data-sec="300" class="dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">5 мин</button>
+            <button type="button" data-sec="600" class="dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">10 мин</button>
+            <button type="button" data-sec="900" class="dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">15 мин</button>
+          </div>
+
+          <!-- Custom Duration Slider -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Точная длительность</span>
+              <span id="val-duration" class="font-mono text-amber-300 font-medium">3 мин 00 сек (180 с)</span>
+            </div>
+            <input id="slider-duration" type="range" min="30" max="1200" step="15" value="180" class="w-full" />
+          </div>
+
+          <!-- Render Progress (Hidden until rendering) -->
+          <div id="render-progress-box" class="hidden rounded-xl bg-slate-900/90 border border-amber-400/30 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="render-status-text" class="text-amber-200 font-medium">Рендеринг WAV...</span>
+              <span id="render-pct" class="font-mono text-amber-300">0%</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div id="render-bar" class="h-full bg-amber-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Export Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button id="btn-export-wav" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/35 text-sm font-medium transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Скачать WAV (аудио)</span>
+            </button>
+            <button id="btn-export-midi" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/35 text-sm font-medium transition cursor-pointer">
+              <i data-lucide="music" class="w-4 h-4"></i>
+              <span>Скачать MIDI (для DAW)</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Instruments & Musical DNA -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Instruments Mixer Card -->
+        <section class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-amber-300"></i>
+              <span>Инструменты</span>
+            </h2>
+            <button id="btn-random-instruments" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-200 border border-slate-700 transition cursor-pointer">
+              <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+              <span>Перемешать</span>
+            </button>
+          </div>
+          <div id="instruments-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Atmosphere & Harmony Card -->
+        <section class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="waves" class="w-4 h-4 text-teal-300"></i>
+            <span>Гармония и атмосфера</span>
+          </h2>
+
+          <!-- Mode Selector -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="select-scale" class="text-xs text-slate-400 block">Лад (от Фа)</label>
+              <select id="select-scale" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-amber-400">
+                <option value="major" selected>F Мажор (Tranquillity)</option>
+                <option value="lydian">F Лидийский (воздушный)</option>
+                <option value="pentatonic">F Пентатоника (дзен)</option>
+                <option value="dm_aeolian">D Минор (глубокий)</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="select-pace" class="text-xs text-slate-400 block">Темп дыхания</label>
+              <select id="select-pace" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-amber-400">
+                <option value="very_slow">Очень медленный (транс)</option>
+                <option value="slow" selected>Медленный (Almost in F)</option>
+                <option value="gentle">Плавный (созерцательный)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Micro-detune ("Almost in F" +36 cents!) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">Сдвиг строя («Почти в Фа»)</span>
+              <span id="val-detune" class="font-mono text-amber-300">+36 центов</span>
+            </div>
+            <input id="slider-detune" type="range" min="0" max="50" step="1" value="36" class="w-full" />
+            <p class="text-[11px] text-slate-500">В оригинале Кевина Маклауда строй смещён ровно на +36 центов выше F</p>
+          </div>
+
+          <!-- Reverb / Space -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">Пространство (реверберация)</span>
+              <span id="val-reverb" class="font-mono text-teal-300">76%</span>
+            </div>
+            <input id="slider-reverb" type="range" min="20" max="95" step="1" value="76" class="w-full" />
+          </div>
+
+          <!-- Density / Motif Activity -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">Плотность мотива</span>
+              <span id="val-density" class="font-mono text-indigo-300">45%</span>
+            </div>
+            <input id="slider-density" type="range" min="15" max="85" step="1" value="45" class="w-full" />
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2 text-center text-[11px] text-slate-500">
+    Сэмплы рояля: <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-300">Salamander Grand Piano</a> (Yamaha C5) — Alexander Holm, лицензия CC BY 3.0.
+  </footer>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400/35 text-sm text-slate-100 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Seeded PRNG (Mulberry32) ---
+      function createRNG(seed) {
+        let a = (seed >>> 0) || 1;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // --- Musical Definitions (F-centered meditative palettes) ---
+      const SCALES = {
+        major: {
+          name: 'F Мажор',
+          notes: [53, 55, 57, 58, 60, 62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79, 81], // F3..A5
+          chords: [
+            { name: 'Fmaj9', bass: 41, tones: [53, 57, 60, 64, 67, 69, 72] },
+            { name: 'Dm9',   bass: 38, tones: [50, 53, 57, 60, 64, 65, 69] },
+            { name: 'Bbmaj7',bass: 46, tones: [46, 53, 57, 58, 62, 65, 69] },
+            { name: 'C6/9',  bass: 36, tones: [48, 55, 57, 60, 62, 64, 67] },
+            { name: 'Am7',   bass: 45, tones: [45, 52, 55, 60, 64, 67, 72] },
+            { name: 'Gm9',   bass: 43, tones: [43, 50, 53, 58, 62, 65, 69] },
+            { name: 'Fadd9', bass: 41, tones: [53, 60, 65, 67, 69, 72, 77] }
+          ]
+        },
+        lydian: {
+          name: 'F Лидийский',
+          notes: [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81],
+          chords: [
+            { name: 'Fmaj7#11', bass: 41, tones: [53, 57, 60, 64, 67, 71, 72] },
+            { name: 'G/F',      bass: 41, tones: [53, 55, 59, 62, 67, 71, 74] },
+            { name: 'Em7',      bass: 40, tones: [52, 55, 59, 62, 64, 67, 71] },
+            { name: 'Am9',      bass: 45, tones: [45, 52, 55, 59, 60, 64, 69] },
+            { name: 'Cmaj9',    bass: 36, tones: [48, 55, 59, 62, 64, 67, 72] },
+            { name: 'Dm11',     bass: 38, tones: [50, 53, 57, 60, 64, 67, 69] }
+          ]
+        },
+        pentatonic: {
+          name: 'F Пентатоника',
+          notes: [53, 55, 57, 60, 62, 65, 67, 69, 72, 74, 77, 79, 81],
+          chords: [
+            { name: 'F6/9',   bass: 41, tones: [53, 57, 60, 62, 67, 69, 72] },
+            { name: 'Dm7',    bass: 38, tones: [50, 53, 57, 60, 65, 69, 72] },
+            { name: 'Csus2',  bass: 36, tones: [48, 55, 60, 62, 67, 72, 74] },
+            { name: 'Fadd9',  bass: 41, tones: [53, 60, 65, 67, 69, 74, 77] },
+            { name: 'Am7sus4',bass: 45, tones: [45, 53, 55, 60, 62, 69, 72] }
+          ]
+        },
+        dm_aeolian: {
+          name: 'D Минор',
+          notes: [50, 52, 53, 55, 57, 58, 60, 62, 64, 65, 67, 69, 70, 72, 74, 76, 77],
+          chords: [
+            { name: 'Dm9',    bass: 38, tones: [50, 53, 57, 60, 64, 69, 72] },
+            { name: 'Bbmaj7', bass: 46, tones: [46, 53, 57, 58, 62, 65, 69] },
+            { name: 'Fmaj7',  bass: 41, tones: [53, 57, 60, 64, 65, 69, 72] },
+            { name: 'Cadd9',  bass: 36, tones: [48, 55, 60, 62, 64, 67, 72] },
+            { name: 'Gm9',    bass: 43, tones: [43, 50, 53, 58, 62, 65, 69] }
+          ]
+        }
+      };
+
+      const MOTIF_STYLES = [
+        { id: 'rising_bloom',   label: 'Восходящее дыхание', pattern: [0, 2, 4, 2, 5, 4] },
+        { id: 'pendulum',       label: 'Маятник покоя',      pattern: [2, 4, 3, 5, 2, 1] },
+        { id: 'falling_mist',   label: 'Опадающий туман',    pattern: [5, 4, 2, 3, 1, 0] },
+        { id: 'open_fifths',    label: 'Открытые квинты',    pattern: [0, 3, 4, 6, 4, 2] },
+        { id: 'floating_arc',   label: 'Плавающая дуга',     pattern: [1, 3, 5, 4, 2, 3] }
+      ];
+
+      const PACE_CONFIG = {
+        very_slow: { chordDur: 13.5, motifStep: 2.35, baseBpm: 46 },
+        slow:      { chordDur: 10.5, motifStep: 1.75, baseBpm: 58 },
+        gentle:    { chordDur: 8.2,  motifStep: 1.35, baseBpm: 70 }
+      };
+
+      const INSTRUMENTS_META = [
+        { id: 'piano',   name: 'Живой рояль Yamaha C5', desc: 'Настоящие сэмплы Salamander Grand Piano (основной мотив)', depth: '1 план · близко', color: '#fbbf24', midiProgram: 0,  channel: 0 },
+        { id: 'organ',   name: 'Соборный орган',      desc: 'Глубокие волнистые трубы, укрывает рояль',        depth: '2 план · центр',  color: '#a9c8e8', midiProgram: 19, channel: 1 },
+        { id: 'synth',   name: 'Клавишный синтезатор', desc: 'Тёплый аналоговый фон и мягкое эхо-подыгрывание фоно', depth: '3 план · дальний', color: '#7dd3fc', midiProgram: 88, channel: 5 },
+        { id: 'bass',    name: 'Глубокие басы',       desc: 'Медленный педальный контрабас (как в оригинале)', depth: '3 план · дальний', color: '#b9b3dc', midiProgram: 43, channel: 2 },
+        { id: 'pad',     name: 'Глубокие струнные',   desc: 'Медленные волнистые виолончели и дыхание зала',   depth: '3 план · дальний', color: '#8fc3c4', midiProgram: 89, channel: 3 },
+        { id: 'handpan', name: 'Ханг (Handpan)',       desc: 'Слабые/сильные касания, верхний динг, нижний гу и щелчок по корпусу', depth: '3 план · дальний', color: '#6ee7b7', midiProgram: 114, channel: 6 },
+        { id: 'celesta', name: 'Хрустальная челеста', desc: 'Редкие светлые перезвоны в верхнем регистре',     depth: '3 план · дальний', color: '#e6b4bd', midiProgram: 8,  channel: 4 }
+      ];
+
+      // --- App State ---
+      const state = {
+        seed: 48291,
+        duration: 180,
+        scale: 'major',
+        pace: 'slow',
+        detuneCents: 36,
+        keyOffset: 0,
+        tranquillityMode: false,
+        droneMode: false,
+        waterDivinerMode: false,
+        reverbMix: 76,
+        density: 45,
+        volume: 82,
+        instruments: {
+          piano:   { enabled: true,  gain: 0.76 },
+          organ:   { enabled: true,  gain: 0.50 },
+          synth:   { enabled: true,  gain: 0.42 },
+          bass:    { enabled: true,  gain: 0.44 },
+          pad:     { enabled: false, gain: 0.46 },
+          handpan: { enabled: false, gain: 0.56 },
+          celesta: { enabled: true,  gain: 0.32 }
+        },
+        isPlaying: false,
+        isRendering: false,
+        currentScore: null,
+        activeChordName: 'Fmaj9',
+        motifStyleLabel: 'Восходящее дыхание',
+        playStartTime: 0,
+        elapsed: 0,
+      };
+
+      // --- Real Salamander Grand Piano Sampler (Yamaha C5, CC BY 3.0 by Alexander Holm via Tone.js CDN) ---
+      const SALAMANDER_BASE = 'https://tonejs.github.io/audio/salamander/';
+      const SALAMANDER_NOTES = [
+        { midi: 36, file: 'C2.mp3' },  { midi: 39, file: 'Ds2.mp3' }, { midi: 42, file: 'Fs2.mp3' }, { midi: 45, file: 'A2.mp3' },
+        { midi: 48, file: 'C3.mp3' },  { midi: 51, file: 'Ds3.mp3' }, { midi: 54, file: 'Fs3.mp3' }, { midi: 57, file: 'A3.mp3' },
+        { midi: 60, file: 'C4.mp3' },  { midi: 63, file: 'Ds4.mp3' }, { midi: 66, file: 'Fs4.mp3' }, { midi: 69, file: 'A4.mp3' },
+        { midi: 72, file: 'C5.mp3' },  { midi: 75, file: 'Ds5.mp3' }, { midi: 78, file: 'Fs5.mp3' }, { midi: 81, file: 'A5.mp3' },
+        { midi: 84, file: 'C6.mp3' }
+      ];
+      const pianoRawCache = new Map();
+      const pianoDecodedCache = new WeakMap();
+      let pianoLoadState = 'idle';
+      let pianoLoadedCount = 0;
+      let pianoLoadPromise = null;
+
+      function updatePianoStatusPill() {
+        const el = document.getElementById('piano-sample-status');
+        if (!el) return;
+        if (pianoLoadState === 'ready') {
+          el.textContent = '● Сэмплы Yamaha C5 готовы';
+          el.className = 'text-[10px] font-mono text-emerald-300/90 mt-1.5';
+        } else if (pianoLoadState === 'loading') {
+          el.textContent = `● Загрузка сэмплов рояля (${pianoLoadedCount}/${SALAMANDER_NOTES.length})...`;
+          el.className = 'text-[10px] font-mono text-amber-200/85 mt-1.5';
+        } else if (pianoLoadState === 'error') {
+          el.textContent = '● Офлайн — резервный синтез';
+          el.className = 'text-[10px] font-mono text-slate-400 mt-1.5';
+        } else {
+          el.textContent = '● Подготовка сэмплов Yamaha C5...';
+          el.className = 'text-[10px] font-mono text-slate-400 mt-1.5';
+        }
+      }
+
+      async function preloadPianoRaw() {
+        if (pianoLoadState === 'ready') return true;
+        if (pianoLoadPromise) return pianoLoadPromise;
+        pianoLoadState = 'loading';
+        pianoLoadedCount = 0;
+        updatePianoStatusPill();
+        pianoLoadPromise = (async () => {
+          try {
+            await Promise.all(SALAMANDER_NOTES.map(async (item) => {
+              if (pianoRawCache.has(item.midi)) {
+                pianoLoadedCount++;
+                updatePianoStatusPill();
+                return;
+              }
+              const res = await fetch(SALAMANDER_BASE + item.file, { mode: 'cors' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const buf = await res.arrayBuffer();
+              pianoRawCache.set(item.midi, buf);
+              pianoLoadedCount++;
+              updatePianoStatusPill();
+            }));
+            pianoLoadState = 'ready';
+            updatePianoStatusPill();
+            return true;
+          } catch (err) {
+            pianoLoadState = pianoRawCache.size >= 6 ? 'ready' : 'error';
+            updatePianoStatusPill();
+            return pianoLoadState === 'ready';
+          }
+        })();
+        return pianoLoadPromise;
+      }
+
+      async function decodePianoForContext(ctx) {
+        if (pianoDecodedCache.has(ctx)) return pianoDecodedCache.get(ctx);
+        const ready = await preloadPianoRaw();
+        if (!ready) return null;
+        const map = new Map();
+        await Promise.all(Array.from(pianoRawCache.entries()).map(async ([midi, rawBuf]) => {
+          try {
+            const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+            map.set(midi, decoded);
+          } catch (_) {}
+        }));
+        if (map.size > 0) {
+          pianoDecodedCache.set(ctx, map);
+          return map;
+        }
+        return null;
+      }
+
+      function findNearestPianoSample(decodedMap, targetMidi) {
+        let bestMidi = null;
+        let bestDist = Infinity;
+        for (const m of decodedMap.keys()) {
+          const d = Math.abs(m - targetMidi);
+          if (d < bestDist) {
+            bestDist = d;
+            bestMidi = m;
+          }
+        }
+        return bestMidi !== null ? { midi: bestMidi, buffer: decodedMap.get(bestMidi) } : null;
+      }
+
+      // --- Web Audio Runtime ---
+      let liveCtx = null;
+      let liveGraph = null;
+      let masterGain = null;
+      let analyser = null;
+      let freqData = null;
+      let schedulerTimer = null;
+      let nextEventIdx = 0;
+      let activeNodes = [];
+      let visualPulses = [];
+
+      // --- Helpers ---
+      function midiToFreq(midi, detuneCents) {
+        return 440 * Math.pow(2, (midi - 69 + detuneCents / 100) / 12);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function formatDurationLabel(sec) {
+        const m = Math.floor(sec / 60);
+        const r = sec % 60;
+        if (m === 0) return `${r} сек`;
+        return `${m} мин ${String(r).padStart(2, '0')} сек (${sec} с)`;
+      }
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      const KEY_NAMES_FROM_F = {
+        '-2': 'Eb',
+        '-1': 'E',
+        '0': 'F',
+        '1': 'F#',
+        '2': 'G'
+      };
+
+      function transposeChordName(name, offset) {
+        if (!offset) return name;
+        const notes = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+        const map = { C:0, 'C#':1, Db:1, D:2, 'D#':3, Eb:3, E:4, F:5, 'F#':6, Gb:6, G:7, 'G#':8, Ab:8, A:9, 'A#':10, Bb:10, B:11 };
+        return name.replace(/^([A-G][b#]?)/, (_, root) => {
+          const idx = map[root];
+          if (idx === undefined) return root;
+          return notes[(idx + offset + 12) % 12];
+        });
+      }
+
+      // --- Seed-Driven Dynamic BPM / Tempo Curve Engine ---
+      // Smoothly accelerates and decelerates across the 5 phases (e.g., slow awakening -> 2 waves up to peak -> relaxation)
+      const TEMPO_ARCS = [
+        {
+          name: 'Две волны до пика',
+          points: [[0.00, 0.72], [0.16, 0.86], [0.30, 1.24], [0.46, 0.88], [0.68, 1.50], [0.84, 0.94], [1.00, 0.66]]
+        },
+        {
+          name: 'Плавный разгон и закат',
+          points: [[0.00, 0.70], [0.22, 0.96], [0.48, 1.26], [0.70, 1.48], [0.86, 0.92], [1.00, 0.65]]
+        },
+        {
+          name: 'Дыхание прилива',
+          points: [[0.00, 0.76], [0.22, 1.22], [0.40, 0.78], [0.64, 1.44], [0.80, 0.90], [1.00, 0.68]]
+        },
+        {
+          name: 'Ранний всплеск и глубина',
+          points: [[0.00, 0.78], [0.24, 1.34], [0.48, 0.76], [0.74, 1.46], [0.88, 0.88], [1.00, 0.66]]
+        }
+      ];
+
+      function createTempoCurve(rng, paceKey) {
+        const pace = PACE_CONFIG[paceKey] || PACE_CONFIG.slow;
+        const arc = TEMPO_ARCS[Math.floor(rng() * TEMPO_ARCS.length)];
+        const baseBpm = Math.round(pace.baseBpm * (0.94 + rng() * 0.12));
+        // Slight per-seed variation on control points so every Seed has a unique breathing tempo arc
+        const pts = arc.points.map(([p, m], i) => {
+          const jitter = (i === 0 || i === arc.points.length - 1) ? 0 : (rng() - 0.5) * 0.10;
+          return [p, Math.max(0.62, Math.min(1.62, m + jitter))];
+        });
+        const rubatoFreq = 2.5 + rng() * 2.5;
+        const rubatoPhase = rng() * Math.PI * 2;
+
+        function getMultiplier(progress) {
+          const x = Math.max(0, Math.min(1, progress));
+          let mul = pts[pts.length - 1][1];
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [x0, y0] = pts[i];
+            const [x1, y1] = pts[i + 1];
+            if (x >= x0 && x <= x1) {
+              const u = (x - x0) / Math.max(0.0001, x1 - x0);
+              // Smooth cosine interpolation for natural accelerando / ritardando
+              const s = (1 - Math.cos(u * Math.PI)) * 0.5;
+              mul = y0 + (y1 - y0) * s;
+              break;
+            }
+          }
+          // Subtle human rubato wave (+/- 7%)
+          const rubato = 1 + Math.sin(x * Math.PI * 2 * rubatoFreq + rubatoPhase) * 0.07;
+          return Math.max(0.60, Math.min(1.70, mul * rubato));
+        }
+
+        function getBpm(progress) {
+          return Math.round(baseBpm * getMultiplier(progress));
+        }
+
+        return { name: arc.name, baseBpm, getMultiplier, getBpm };
+      }
+
+      // --- 5-Phase Macro-Evolution Architecture (Minute 1 vs Minute 5 vs Minute 10 genuinely evolve) ---
+      const MACRO_PHASES = [
+        { id: 0, start: 0.00, end: 0.18, name: 'I. Пробуждение',   densityMul: 0.55, velMul: 0.78, regShift: -2, organMul: 0.72, bassMul: 0.75, patterns: ['sparse_sighs', 'open_fifths'] },
+        { id: 1, start: 0.18, end: 0.38, name: 'II. Течение',      densityMul: 0.88, velMul: 0.92, regShift:  0, organMul: 0.92, bassMul: 0.90, patterns: ['broken_rocking', 'rubato_cascade', 'sparse_sighs'] },
+        { id: 2, start: 0.38, end: 0.62, name: 'III. Глубина',     densityMul: 1.05, velMul: 1.00, regShift:  0, organMul: 1.10, bassMul: 1.05, patterns: ['rolled_chord', 'rubato_cascade', 'call_response'] },
+        { id: 3, start: 0.62, end: 0.82, name: 'IV. Раскрытие',    densityMul: 1.18, velMul: 1.08, regShift:  3, organMul: 1.15, bassMul: 1.00, patterns: ['rubato_cascade', 'call_response', 'rolled_chord', 'broken_rocking'] },
+        { id: 4, start: 0.82, end: 1.01, name: 'V. Покой',         densityMul: 0.48, velMul: 0.72, regShift: -2, organMul: 0.65, bassMul: 0.68, patterns: ['sparse_sighs', 'open_fifths'] }
+      ];
+
+      function getMacroPhase(progress) {
+        for (let i = 0; i < MACRO_PHASES.length; i++) {
+          if (progress >= MACRO_PHASES[i].start && progress < MACRO_PHASES[i].end) return MACRO_PHASES[i];
+        }
+        return MACRO_PHASES[MACRO_PHASES.length - 1];
+      }
+
+      // Expressive Piano Pattern Generator: synced to live BPM curve (tempoMul > 1 accelerates, < 1 slows down!)
+      function emitPianoPattern(events, patternType, t, chordDur, chord, offset, env, phase, rng, chordName, tempoMul = 1.0) {
+        const tones = chord.tones.map((m) => Math.min(81, m + offset));
+        const lh = chord.lh ? chord.lh.map((m) => m + offset) : [tones[0] - 12, tones[2] - 12];
+        const tScale = 1 / Math.max(0.60, Math.min(1.70, tempoMul)); // higher BPM => shorter gaps between notes!
+        const velBase = (0.44 + rng() * 0.14) * env * phase.velMul * (0.92 + tempoMul * 0.10);
+
+        // Left-hand warm articulated piano foundation (present in most patterns)
+        if (patternType !== 'sparse_sighs' || rng() < 0.65) {
+          lh.forEach((m, idx) => {
+            events.push({
+              time: t + idx * (0.14 + rng() * 0.12),
+              duration: Math.min(8.5, chordDur * 0.88),
+              midi: Math.max(41, m),
+              velocity: velBase * (idx === 0 ? 0.86 : 0.74),
+              instrument: 'piano',
+              chordName,
+              pan: -0.22
+            });
+          });
+        }
+
+        const pickTone = (idx, allowOctaveUp) => {
+          let m = tones[((idx % tones.length) + tones.length) % tones.length];
+          if (allowOctaveUp && phase.regShift > 0 && m < 69 && rng() < 0.55) m += 12;
+          if (phase.regShift < 0 && m > 72) m -= 12;
+          return Math.min(81, Math.max(48, m));
+        };
+
+        if (patternType === 'sparse_sighs') {
+          // 2-3 deeply expressive, solitary keys with long pauses & gentle ritardando
+          const count = tempoMul > 1.15 ? 4 : (rng() < 0.5 ? 2 : 3);
+          let cur = t + (0.9 + rng() * 0.7) * tScale;
+          let step = (1.85 + rng() * 0.65) * tScale;
+          let deg = Math.floor(rng() * tones.length);
+          for (let i = 0; i < count; i++) {
+            if (cur > t + chordDur - 1.4) break;
+            const midi = pickTone(deg, false);
+            events.push({
+              time: cur,
+              duration: 5.2 + rng() * 2.2,
+              midi,
+              velocity: velBase * (i === 0 ? 1.05 : 0.82),
+              instrument: 'piano',
+              chordName,
+              pan: Math.max(-0.32, Math.min(0.36, (midi - 62) * 0.025))
+            });
+            deg += (rng() < 0.6 ? -1 : 1); // stepwise neighbor sigh
+            cur += step;
+            step *= 1.28; // ritardando (slowing down into silence)
+          }
+        } else if (patternType === 'open_fifths') {
+          // Classic meditative echoing 3-note figure with long bloom
+          const gaps = [0.0, 1.45, 3.45];
+          const degs = [0, 2, 4];
+          const startAt = t + (0.85 + rng() * 0.5) * tScale;
+          degs.forEach((d, i) => {
+            const ht = startAt + gaps[i] * tScale * (0.9 + rng() * 0.22);
+            if (ht > t + chordDur - 1.3) return;
+            const midi = pickTone(d + (rng() < 0.25 ? 1 : 0), phase.regShift > 0);
+            events.push({
+              time: ht,
+              duration: 5.6 + rng() * 2.0,
+              midi,
+              velocity: velBase * (i === 1 ? 1.04 : 0.88),
+              instrument: 'piano',
+              chordName,
+              pan: Math.max(-0.3, Math.min(0.35, (midi - 62) * 0.025))
+            });
+          });
+        } else if (patternType === 'rubato_cascade') {
+          // Expressive Accelerando -> Peak -> Ritardando piano ripple (speeds up markedly during high-BPM peaks!)
+          const noteCount = (tempoMul > 1.22 ? 7 : 5) + Math.floor(rng() * 3);
+          const rubatoCurve = [0.72, 0.46, 0.30, 0.24, 0.32, 0.52, 0.85, 1.10];
+          const ascending = rng() < 0.62;
+          let cur = t + (0.65 + rng() * 0.6) * tScale;
+          const startDeg = ascending ? 0 : tones.length - 1;
+          for (let i = 0; i < noteCount; i++) {
+            if (cur > t + chordDur - 1.2) break;
+            const deg = ascending ? startDeg + i : startDeg - i;
+            const midi = pickTone(deg, i >= 3);
+            const isPeak = (i === Math.floor(noteCount * 0.6));
+            const isLast = (i === noteCount - 1);
+            events.push({
+              time: cur,
+              duration: isLast ? 5.8 : (3.4 + rng() * 1.4),
+              midi,
+              velocity: velBase * (isPeak ? 1.12 : (isLast ? 0.90 : 0.78 + i * 0.04)),
+              instrument: 'piano',
+              chordName,
+              pan: Math.max(-0.32, Math.min(0.38, (midi - 62) * 0.026))
+            });
+            cur += rubatoCurve[i % rubatoCurve.length] * tScale * (0.85 + rng() * 0.30);
+          }
+        } else if (patternType === 'rolled_chord') {
+          // Expressive harp-like rolled piano chord (rapid 55-85ms sweep) + gentle echoing top melody
+          const rollStart = t + 0.75 + rng() * 0.5;
+          const rollTones = [tones[0], tones[2], tones[4], tones[Math.min(tones.length - 1, 5)]];
+          rollTones.forEach((m, idx) => {
+            const midi = Math.min(80, m + (idx === 3 && phase.regShift > 0 ? 12 : 0));
+            events.push({
+              time: rollStart + idx * (0.065 + rng() * 0.03),
+              duration: Math.min(7.5, chordDur - 1.0),
+              midi,
+              velocity: velBase * (0.78 + idx * 0.08),
+              instrument: 'piano',
+              chordName,
+              pan: -0.15 + idx * 0.14
+            });
+          });
+          // Delicate delayed 2-note answer after the rolled chord rings out
+          const ansT = rollStart + 2.6 + rng() * 1.1;
+          if (ansT < t + chordDur - 1.8) {
+            const m1 = pickTone(4, true);
+            const m2 = pickTone(3, true);
+            events.push({ time: ansT, duration: 4.5, midi: m1, velocity: velBase * 0.92, instrument: 'piano', chordName, pan: 0.24 });
+            if (ansT + 1.15 < t + chordDur - 1.1) {
+              events.push({ time: ansT + 1.15, duration: 5.0, midi: m2, velocity: velBase * 0.78, instrument: 'piano', chordName, pan: 0.18 });
+            }
+          }
+        } else if (patternType === 'broken_rocking') {
+          // Hypnotic gentle rocking ostinato synced to live BPM curve (flowing faster at peaks, relaxing in valleys)
+          let cur = t + 0.55 * tScale;
+          let step = (0.66 + rng() * 0.18) * tScale;
+          const fig = tempoMul > 1.2 ? [1, 3, 2, 4, 1, 3, 4, 2, 3, 1] : [1, 3, 2, 4, 1, 3, 2];
+          for (let i = 0; i < fig.length; i++) {
+            if (cur > t + chordDur - 1.3) break;
+            const midi = pickTone(fig[i], phase.regShift > 0 && i >= 3);
+            events.push({
+              time: cur,
+              duration: 3.8 + rng() * 1.6,
+              midi,
+              velocity: velBase * (i % 2 === 0 ? 0.92 : 0.74),
+              instrument: 'piano',
+              chordName,
+              pan: Math.max(-0.28, Math.min(0.32, (midi - 62) * 0.025))
+            });
+            cur += step;
+            step *= 1.14; // organic deceleration
+          }
+        } else {
+          // call_response: Low-mid expressive phrase answered by luminous upper-mid phrase
+          const callT = t + 0.65 * tScale;
+          [0, 2, 1].forEach((d, i) => {
+            const ht = callT + i * (0.58 + i * 0.16) * tScale;
+            if (ht > t + chordDur - 2.0) return;
+            const midi = pickTone(d, false);
+            events.push({ time: ht, duration: 4.2, midi, velocity: velBase * 0.90, instrument: 'piano', chordName, pan: -0.16 });
+          });
+          const respT = t + chordDur * 0.45;
+          [4, 5, 3].forEach((d, i) => {
+            const ht = respT + i * (0.45 + i * 0.22) * tScale; // quick start, slowing resolution
+            if (ht > t + chordDur - 1.2) return;
+            const midi = pickTone(d, true);
+            events.push({ time: ht, duration: 5.0, midi, velocity: velBase * (i === 1 ? 1.06 : 0.84), instrument: 'piano', chordName, pan: 0.28 });
+          });
+        }
+      }
+
+      // Dedicated "Almost in F - Tranquillity" generator with 5-Phase Macro-Evolution & expressive Piano/Organ
+      function buildTranquillityScore(rng, tempoCurve) {
+        const offset = state.keyOffset || 0;
+        const totalDur = state.duration;
+
+        // Distinct harmonic banks per macro-phase so minute 1, minute 5, and minute 10 sound like a real journey!
+        const phaseChordBanks = [
+          // Phase 1 (Opening): grounded F warmth
+          [
+            { name: 'Fmaj9',  bass: 41, lh: [53, 60], tones: [60, 62, 64, 65, 67, 69, 72] },
+            { name: 'Fadd9',  bass: 41, lh: [53, 60], tones: [57, 60, 62, 65, 67, 69, 72] },
+            { name: 'Dm9',    bass: 50, lh: [50, 57], tones: [57, 60, 62, 64, 65, 69, 72] }
+          ],
+          // Phase 2 (Flow): warm pastoral movement
+          [
+            { name: 'Fmaj7',  bass: 41, lh: [53, 60], tones: [57, 60, 64, 65, 67, 69, 72] },
+            { name: 'Bbmaj7', bass: 46, lh: [46, 53], tones: [57, 58, 60, 62, 65, 69, 70] },
+            { name: 'Csus2',  bass: 48, lh: [48, 55], tones: [55, 57, 60, 62, 64, 67, 72] },
+            { name: 'Dm9',    bass: 50, lh: [50, 57], tones: [57, 60, 62, 64, 65, 69, 72] }
+          ],
+          // Phase 3 (Depth & Modulation): deeper mystical minor / suspended shades
+          [
+            { name: 'Dm11',   bass: 50, lh: [50, 57], tones: [57, 60, 62, 65, 67, 69, 72] },
+            { name: 'Gm9',    bass: 43, lh: [43, 50], tones: [53, 57, 58, 62, 65, 67, 69] },
+            { name: 'Bbmaj9', bass: 46, lh: [46, 53], tones: [57, 58, 60, 62, 65, 67, 70] },
+            { name: 'Am7',    bass: 45, lh: [45, 52], tones: [55, 57, 60, 64, 67, 69, 72] }
+          ],
+          // Phase 4 (Luminous Bloom): wide resonant major/lydian colors
+          [
+            { name: 'Fmaj9',  bass: 41, lh: [53, 60], tones: [60, 62, 64, 65, 67, 69, 72] },
+            { name: 'C6/9',   bass: 48, lh: [48, 55], tones: [55, 57, 60, 62, 64, 67, 72] },
+            { name: 'Bbmaj7', bass: 46, lh: [46, 53], tones: [57, 58, 62, 65, 67, 69, 74] },
+            { name: 'Am9',    bass: 45, lh: [45, 52], tones: [55, 57, 60, 64, 67, 71, 72] }
+          ],
+          // Phase 5 (Dissolution): returning home to F stillness
+          [
+            { name: 'Fadd9',  bass: 41, lh: [53, 60], tones: [57, 60, 62, 65, 67, 69, 72] },
+            { name: 'Dm7',    bass: 50, lh: [50, 57], tones: [57, 60, 62, 65, 69, 72, 74] },
+            { name: 'Fmaj9',  bass: 41, lh: [53, 60], tones: [57, 60, 64, 65, 67, 69, 72] }
+          ]
+        ];
+
+        const titles = ['Tranquillity: Тихий прилив', 'Tranquillity: Сонное эхо', 'Tranquillity: Дыхание пауз', 'Tranquillity: Светлый горизонт'];
+        state.motifStyleLabel = titles[Math.floor(rng() * titles.length)];
+
+        const events = [];
+        const chordTimeline = [];
+        let t = 0.45;
+        let barIdx = 0;
+
+        while (t < totalDur - 3.0) {
+          const progress = t / Math.max(1, totalDur);
+          const phase = getMacroPhase(progress);
+          const bank = phaseChordBanks[phase.id];
+          const rawChord = bank[(barIdx + Math.floor(rng() * 2)) % bank.length];
+          const chordName = transposeChordName(rawChord.name, offset);
+
+          // Dynamic BPM-driven chord pacing (accelerates on tempo peaks, stretches on slow valleys!)
+          const tempoMul = tempoCurve.getMultiplier(progress);
+          const curBpm = tempoCurve.getBpm(progress);
+          const beatsPerBar = (phase.id === 0 || phase.id === 4) ? 10 : 8;
+          const chordDur = Math.min((beatsPerBar * (60 / curBpm)) * (0.92 + rng() * 0.16), totalDur - t - 1.2);
+          if (chordDur < 3.4) break;
+
+          chordTimeline.push({ time: t, end: t + chordDur, name: chordName, phaseName: phase.name, bpm: curBpm });
+
+          const fadeIn = Math.min(1, (t + 2.2) / Math.min(12, totalDur * 0.14));
+          const fadeOut = Math.min(1, (totalDur - t) / Math.min(16, totalDur * 0.18));
+          const env = Math.max(0.22, Math.min(fadeIn, fadeOut));
+
+          // 1. Contrabass warm anchor (evolves in presence across phases, never overlaps)
+          if (state.instruments.bass.enabled && (phase.id > 0 || barIdx > 0)) {
+            events.push({
+              time: t + 0.2,
+              duration: Math.max(3.0, chordDur - 0.9),
+              midi: rawChord.bass + offset,
+              velocity: (0.34 + rng() * 0.08) * env * phase.bassMul,
+              instrument: 'bass',
+              chordName,
+              pan: 0
+            });
+          }
+
+          // 2. Dark Solemn Organ: follows & blankets the piano in waves (sometimes pauses to let piano breathe alone!)
+          if (state.instruments.organ.enabled && (barIdx === 0 || rng() < (phase.id >= 2 && phase.id <= 3 ? 0.78 : 0.62))) {
+            const delayAfterPiano = 1.1 + rng() * 1.4; // enters softly AFTER the piano strike to envelop it
+            const organNotes = phase.id >= 2 && phase.id <= 3
+              ? [rawChord.lh[0], rawChord.lh[1], rawChord.tones[2]]
+              : [rawChord.lh[0], rawChord.lh[1]];
+            organNotes.forEach((m, idx) => {
+              events.push({
+                time: t + delayAfterPiano + idx * 0.55,
+                duration: Math.max(3.6, chordDur - delayAfterPiano + 1.2),
+                midi: m + offset,
+                velocity: (0.26 + rng() * 0.08) * env * phase.organMul,
+                instrument: 'organ',
+                chordName,
+                pan: idx % 2 === 0 ? -0.28 : 0.28
+              });
+            });
+          }
+
+          // 3. Optional Pad cloud (mostly in Phases 2-4)
+          if (state.instruments.pad.enabled && phase.id >= 1 && phase.id <= 3) {
+            events.push({
+              time: t + 0.5,
+              duration: chordDur + 1.0,
+              midi: rawChord.tones[2] + offset,
+              velocity: (0.22 + rng() * 0.06) * env * phase.organMul,
+              instrument: 'pad',
+              chordName,
+              pan: 0.18
+            });
+          }
+
+          // 4. Expressive Piano synced to live BPM curve (accelerates & decelerates organically!)
+          const barStartEvIdx = events.length;
+          if (state.instruments.piano.enabled) {
+            const pattern = tempoMul > 1.22
+              ? (rng() < 0.55 ? 'rubato_cascade' : 'broken_rocking')
+              : phase.patterns[(barIdx + Math.floor(rng() * phase.patterns.length)) % phase.patterns.length];
+            emitPianoPattern(events, pattern, t, chordDur, rawChord, offset, env, phase, rng, chordName, tempoMul);
+          }
+
+          // 4b. Distant Keyboard Synth: soft atmospheric cushion + delicate echo shadowing the piano
+          if (state.instruments.synth.enabled) {
+            const barPianoNotes = events.slice(barStartEvIdx).filter((e) => e.instrument === 'piano' && e.midi >= 56);
+            // Soft background key-pad chordal shimmer
+            if (barIdx === 0 || rng() < 0.82) {
+              const sTones = [rawChord.tones[1], rawChord.tones[3] || rawChord.tones[2]];
+              sTones.forEach((m, idx) => {
+                events.push({
+                  time: t + 0.95 + idx * (0.55 / Math.max(0.75, tempoMul)),
+                  duration: Math.max(3.2, chordDur - 0.8),
+                  midi: m + offset,
+                  velocity: (0.20 + rng() * 0.06) * env * (phase.id >= 1 && phase.id <= 3 ? 1.05 : 0.82),
+                  instrument: 'synth',
+                  chordName,
+                  pan: idx === 0 ? -0.44 : 0.44
+                });
+              });
+            }
+            // Shadowing piano melody with delayed wide keyboard echoes
+            const maxEchoes = phase.id >= 2 && phase.id <= 3 ? 3 : 2;
+            const step = Math.max(1, Math.floor(barPianoNotes.length / maxEchoes));
+            let echoed = 0;
+            for (let pi = 0; pi < barPianoNotes.length && echoed < maxEchoes; pi += step) {
+              const pEv = barPianoNotes[pi];
+              const echoDelay = (0.58 + rng() * 0.44) / Math.max(0.72, tempoMul);
+              if (pEv.time + echoDelay < totalDur - 1.5) {
+                events.push({
+                  time: pEv.time + echoDelay,
+                  duration: Math.min(5.2, Math.max(2.4, pEv.duration * 0.72)),
+                  midi: pEv.midi,
+                  velocity: Math.min(0.32, pEv.velocity * 0.56),
+                  instrument: 'synth',
+                  chordName,
+                  pan: pEv.pan >= 0 ? -0.46 : 0.46
+                });
+                echoed++;
+              }
+            }
+          }
+
+          // 4c. Handpan (expressive articulations: soft touch, strong strike, top ding, bottom Gu cavity, shoulder tap)
+          if (state.instruments.handpan.enabled) {
+            const rootLow = Math.max(41, Math.min(52, rawChord.bass + offset));
+            // Deep bottom Gu opening thump on alternate bars in flowing/peak phases
+            if (phase.id >= 1 && phase.id <= 3 && rng() < 0.72) {
+              events.push({
+                time: t + 0.55 + rng() * 0.35,
+                duration: 1.5,
+                midi: rootLow,
+                velocity: (0.48 + rng() * 0.10) * env,
+                instrument: 'handpan',
+                articulation: 'bottom',
+                chordName,
+                pan: 0.0
+              });
+            }
+            const hpNotes = phase.id === 0 || phase.id === 4 ? 2 : (tempoMul > 1.18 ? 4 : 3);
+            for (let hi = 0; hi < hpNotes; hi++) {
+              const ht = t + 1.35 + hi * (chordDur * 0.25 / Math.max(0.85, tempoMul)) + rng() * 0.42;
+              if (ht > t + chordDur - 1.1) break;
+              const rawT = rawChord.tones[(barIdx + hi * 2) % rawChord.tones.length] + offset;
+              let hm = rawT;
+              while (hm < 55) hm += 12;
+              while (hm > 72) hm -= 12;
+              let art = 'soft';
+              if (phase.id === 0 || phase.id === 4) {
+                art = hi === 0 ? 'top' : 'soft';
+              } else {
+                const roll = rng();
+                if (hi === 0) art = roll < 0.55 ? 'strong' : 'top';
+                else if (roll < 0.34) art = 'soft';
+                else if (roll < 0.58) art = 'shoulder';
+                else if (roll < 0.80) art = 'top';
+                else art = 'strong';
+              }
+              const artVel = art === 'strong' ? 0.62 : (art === 'top' ? 0.52 : (art === 'shoulder' ? 0.34 : 0.30));
+              events.push({
+                time: ht,
+                duration: art === 'shoulder' ? 0.6 : (art === 'soft' ? 3.4 + rng() * 1.0 : 4.4 + rng() * 1.5),
+                midi: hm,
+                velocity: (artVel + rng() * 0.09) * env * (phase.id >= 1 && phase.id <= 3 ? 1.0 : 0.80),
+                instrument: 'handpan',
+                articulation: art,
+                chordName,
+                pan: art === 'bottom' ? 0 : (hi % 2 === 0 ? -0.34 : 0.34)
+              });
+            }
+          }
+
+          // 5. Optional sparse Celesta shimmer in Phase 3-4
+          if (state.instruments.celesta.enabled && phase.id >= 2 && phase.id <= 3 && rng() < 0.45) {
+            const cMidi = Math.min(79, rawChord.tones[rawChord.tones.length - 1] + offset);
+            events.push({
+              time: t + 2.8 + rng() * Math.max(1.5, chordDur - 4.2),
+              duration: 4.4,
+              midi: cMidi,
+              velocity: 0.19 * env,
+              instrument: 'celesta',
+              chordName,
+              pan: barIdx % 2 === 0 ? 0.3 : -0.3
+            });
+          }
+
+          t += chordDur;
+          barIdx++;
+        }
+
+        events.sort((a, b) => a.time - b.time);
+        return { events, chordTimeline, totalDur, tempoCurve };
+      }
+
+      // --- 3rd Mode: Minimalist Modal Pedal-Drone (modeled on 0:00 / 5:00 / 10:00 of the YouTube original) ---
+      const DRONE_MODAL_POOLS = {
+        major:      { drone: [41, 48, 53], lowPiano: [41, 48, 53, 55, 57], midPiano: [53, 55, 57, 60, 62, 64, 65, 67, 69, 72], highPiano: [72, 74, 76, 77, 79, 81, 84] },
+        lydian:     { drone: [41, 48, 53], lowPiano: [41, 48, 53, 55, 57], midPiano: [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 72], highPiano: [72, 74, 76, 77, 79, 81, 83] },
+        pentatonic: { drone: [41, 48, 53], lowPiano: [41, 48, 53, 55, 57], midPiano: [53, 55, 57, 60, 62, 65, 67, 69, 72], highPiano: [72, 74, 77, 79, 81, 84] },
+        dm_aeolian: { drone: [38, 45, 50], lowPiano: [38, 45, 50, 52, 53], midPiano: [50, 52, 53, 55, 57, 58, 60, 62, 65, 69], highPiano: [69, 70, 72, 74, 76, 77, 81] }
+      };
+
+      function buildDroneOriginalScore(rng, tempoCurve) {
+        const offset = state.keyOffset || 0;
+        const pool = DRONE_MODAL_POOLS[state.scale] || DRONE_MODAL_POOLS.major;
+        const pace = PACE_CONFIG[state.pace] || PACE_CONFIG.slow;
+        const paceMul = pace.chordDur / 10.5;
+        const densityNorm = state.density / 100;
+        const totalDur = state.duration;
+
+        const titles = ['Оригинал-дрон: Тихие отзвуки в Фа', 'Оригинал-дрон: Пространство пауз', 'Оригинал-дрон: Восхождение в свет'];
+        state.motifStyleLabel = titles[Math.floor(rng() * titles.length)];
+
+        const events = [];
+        const chordTimeline = [];
+        const rootName = state.scale === 'dm_aeolian' ? 'Dm' : 'F';
+
+        const getEnv = (sec) => {
+          const fi = Math.min(1, (sec + 1.5) / Math.min(10, totalDur * 0.12));
+          const fo = Math.min(1, (totalDur - sec) / Math.min(16, totalDur * 0.16));
+          return Math.max(0.18, Math.min(fi, fo));
+        };
+
+        // Layer 1: Seamless Pedal Drone (Contrabass + Organ/Pad)
+        let dt = 0.2;
+        let droneStep = 0;
+        while (dt < totalDur - 4.0) {
+          const prog = dt / Math.max(1, totalDur);
+          const phase = getMacroPhase(prog);
+          const tMulD = tempoCurve.getMultiplier(prog);
+          const swellDur = Math.min(((13.5 + rng() * 5.5) * paceMul) / Math.pow(tMulD, 0.7), totalDur - dt - 1.5);
+          if (swellDur < 4.5) break;
+
+          let pedalMidi = pool.drone[0] + offset;
+          let colorLabel = transposeChordName(state.scale === 'dm_aeolian' ? 'Dm9' : 'Fmaj9', offset);
+          if (phase.id === 2 && droneStep % 2 === 1) {
+            pedalMidi = (pool.drone[0] + (rng() < 0.5 ? 5 : 9)) + offset;
+            colorLabel = transposeChordName(rng() < 0.5 ? 'Dm9/F' : 'Bbmaj7', offset);
+          } else if (phase.id === 3 && droneStep % 3 === 2) {
+            pedalMidi = (pool.drone[0] + 7) + offset;
+            colorLabel = transposeChordName('Csus2/F', offset);
+          }
+          while (pedalMidi < 41) pedalMidi += 12;
+          while (pedalMidi > 52) pedalMidi -= 12;
+
+          chordTimeline.push({ time: dt, end: dt + swellDur, name: colorLabel, phaseName: phase.name, bpm: tempoCurve.getBpm(prog) });
+          const env = getEnv(dt);
+
+          if (state.instruments.bass.enabled) {
+            events.push({ time: dt, duration: swellDur + 0.6, midi: pedalMidi, velocity: (0.30 + (phase.id === 2 ? 0.06 : 0)) * env, instrument: 'bass', chordName: colorLabel, pan: 0 });
+          }
+          if (state.instruments.organ.enabled && (droneStep === 0 || rng() < 0.72)) {
+            const organPres = phase.id === 0 ? 0.65 : (phase.id === 4 ? 0.55 : (phase.id === 2 || phase.id === 3 ? 1.05 : 0.88));
+            const oNotes = [pool.drone[1] + offset, pool.drone[2] + offset];
+            if (phase.id === 2 || phase.id === 3) oNotes.push(pool.midPiano[2] + offset);
+            const swellLag = 1.4 + rng() * 1.6;
+            oNotes.forEach((m, idx) => {
+              events.push({ time: dt + swellLag + idx * 0.75, duration: Math.max(4.5, swellDur - swellLag + 1.4), midi: m, velocity: (0.24 + rng() * 0.06) * organPres * env, instrument: 'organ', chordName: colorLabel, pan: idx % 2 === 0 ? -0.28 : 0.28 });
+            });
+          }
+          if (state.instruments.pad.enabled && phase.id >= 1) {
+            [pool.drone[2] + offset, pool.midPiano[3] + offset].forEach((m, idx) => {
+              events.push({ time: dt + 0.8 + idx * 0.9, duration: swellDur + 1.5, midi: m, velocity: (0.21 + rng() * 0.05) * env, instrument: 'pad', chordName: colorLabel, pan: idx === 0 ? -0.30 : 0.30 });
+            });
+          }
+          dt += swellDur;
+          droneStep++;
+        }
+
+        // Layer 2: Sparse Asynchronous Piano (0:00 low -> 5:00 mid sighs -> 10:00 high bell pickups)
+        if (state.instruments.piano.enabled) {
+          let pt = 2.6 + rng() * 1.4;
+          let phraseIdx = 0;
+          const motifCells = [[0, 1, 2], [3, 4, 2], [2, 3, 1], [4, 3, 2], [0, 3, 2]];
+          const sigCell = motifCells[Math.floor(rng() * motifCells.length)];
+
+          while (pt < totalDur - 4.5) {
+            const prog = pt / Math.max(1, totalDur);
+            const phase = getMacroPhase(prog);
+            const env = getEnv(pt);
+            const tScaleP = 1 / tempoCurve.getMultiplier(prog);
+
+            if (phase.id === 0) {
+              const lowNote = pool.lowPiano[Math.floor(rng() * pool.lowPiano.length)] + offset;
+              events.push({ time: pt, duration: 8.5 + rng() * 3.0, midi: lowNote, velocity: (0.42 + rng() * 0.12) * env, instrument: 'piano', chordName: rootName, pan: -0.14 });
+              if (rng() < 0.38) {
+                const pairNote = pool.midPiano[Math.floor(rng() * 4)] + offset;
+                events.push({ time: pt + 1.1 + rng() * 0.9, duration: 7.5 + rng() * 2.5, midi: pairNote, velocity: (0.32 + rng() * 0.08) * env, instrument: 'piano', chordName: rootName, pan: 0.12 });
+              }
+              pt += (6.2 + rng() * 4.4) * paceMul * tScaleP * (1.25 - densityNorm * 0.45);
+            } else if (phase.id === 1) {
+              const bassKey = pool.lowPiano[phraseIdx % 3] + offset;
+              events.push({ time: pt, duration: 7.8 + rng() * 2.5, midi: bassKey, velocity: (0.40 + rng() * 0.10) * env, instrument: 'piano', chordName: rootName, pan: -0.22 });
+              let mt = pt + 0.85 + rng() * 0.45;
+              const notesInSigh = rng() < 0.4 ? 2 : 3;
+              let gap = 0.72 + rng() * 0.35;
+              for (let i = 0; i < notesInSigh; i++) {
+                const deg = (sigCell[i % sigCell.length] + (rng() < 0.28 ? (rng() < 0.5 ? 1 : -1) : 0) + pool.midPiano.length) % pool.midPiano.length;
+                const midi = pool.midPiano[deg] + offset;
+                events.push({ time: mt, duration: 6.2 + rng() * 2.4, midi, velocity: (0.38 + (i === 1 ? 0.08 : 0) + rng() * 0.08) * env, instrument: 'piano', chordName: rootName, pan: Math.max(-0.25, Math.min(0.30, (midi - 62) * 0.025)) });
+                mt += gap;
+                gap *= 1.32;
+              }
+              pt += (5.6 + rng() * 3.8) * paceMul * tScaleP * (1.22 - densityNorm * 0.45);
+            } else if (phase.id === 2) {
+              const rubatoGaps = [0.75, 0.48, 0.32, 0.36, 0.68, 1.15];
+              const asc = rng() < 0.6;
+              const count = 4 + Math.floor(rng() * 3);
+              let mt = pt;
+              const baseIdx = asc ? 1 : pool.midPiano.length - 2;
+              for (let i = 0; i < count; i++) {
+                const idx = Math.max(0, Math.min(pool.midPiano.length - 1, asc ? baseIdx + i : baseIdx - i));
+                const midi = pool.midPiano[idx] + offset;
+                events.push({ time: mt, duration: i === count - 1 ? 7.5 : 4.8, midi, velocity: (0.36 + (i === Math.floor(count / 2) ? 0.14 : 0.04) + rng() * 0.06) * env, instrument: 'piano', chordName: rootName, pan: Math.max(-0.28, Math.min(0.34, (midi - 62) * 0.025)) });
+                mt += rubatoGaps[i % rubatoGaps.length] * (0.9 + rng() * 0.25);
+              }
+              pt += (5.2 + rng() * 3.4) * paceMul * tScaleP * (1.20 - densityNorm * 0.45);
+            } else if (phase.id === 3) {
+              if (rng() < 0.65) {
+                const hiIdx = 1 + Math.floor(rng() * (pool.highPiano.length - 2));
+                events.push({ time: pt, duration: 5.2, midi: pool.highPiano[hiIdx - 1] + offset, velocity: (0.30 + rng() * 0.08) * env, instrument: 'piano', chordName: rootName, pan: 0.22 });
+                events.push({ time: pt + 0.42 + rng() * 0.24, duration: 6.8, midi: pool.highPiano[hiIdx] + offset, velocity: (0.38 + rng() * 0.09) * env, instrument: 'piano', chordName: rootName, pan: 0.30 });
+                if (rng() < 0.45) {
+                  events.push({ time: pt + 0.15, duration: 7.5, midi: pool.lowPiano[phraseIdx % 3] + offset, velocity: 0.34 * env, instrument: 'piano', chordName: rootName, pan: -0.22 });
+                }
+              } else {
+                const startHi = Math.min(pool.highPiano.length - 1, 3 + Math.floor(rng() * 3));
+                let mt = pt;
+                let gap = 0.85 + rng() * 0.3;
+                for (let i = 0; i < 3; i++) {
+                  const m = pool.highPiano[Math.max(0, startHi - i)] + offset;
+                  events.push({ time: mt, duration: 6.4, midi: m, velocity: (0.36 - i * 0.04) * env, instrument: 'piano', chordName: rootName, pan: 0.28 - i * 0.06 });
+                  mt += gap;
+                  gap *= 1.25;
+                }
+              }
+              pt += (4.4 + rng() * 3.0) * paceMul * tScaleP * (1.22 - densityNorm * 0.45);
+            } else {
+              const note = (rng() < 0.55 ? pool.lowPiano[0] : pool.midPiano[0]) + offset;
+              events.push({ time: pt, duration: 9.0, midi: note, velocity: (0.34 + rng() * 0.08) * env, instrument: 'piano', chordName: rootName, pan: -0.08 });
+              pt += (7.5 + rng() * 5.0) * paceMul;
+            }
+            phraseIdx++;
+          }
+        }
+
+        // Layer 2b: Distant Keyboard Synth shadowing sparse piano phrases & soft background bloom
+        if (state.instruments.synth.enabled) {
+          const dronePianoNotes = events.filter((e) => e.instrument === 'piano' && e.midi >= 55);
+          dronePianoNotes.forEach((pEv, idx) => {
+            if (idx % 2 !== 0 && rng() > 0.45) return;
+            const prog = pEv.time / Math.max(1, totalDur);
+            const tScaleS = 1 / tempoCurve.getMultiplier(prog);
+            const delay = (0.85 + rng() * 0.55) * tScaleS;
+            if (pEv.time + delay < totalDur - 2.0) {
+              events.push({
+                time: pEv.time + delay,
+                duration: Math.min(6.4, Math.max(3.2, pEv.duration * 0.78)),
+                midi: pEv.midi,
+                velocity: Math.min(0.28, pEv.velocity * 0.52),
+                instrument: 'synth',
+                chordName: rootName,
+                pan: pEv.pan >= 0 ? -0.48 : 0.48
+              });
+            }
+          });
+          let st = 4.5 + rng() * 3.0;
+          while (st < totalDur - 6.0) {
+            const prog = st / Math.max(1, totalDur);
+            const phase = getMacroPhase(prog);
+            const env = getEnv(st);
+            if (phase.id >= 1 && phase.id <= 3) {
+              const sMidi = pool.midPiano[Math.floor(rng() * Math.min(6, pool.midPiano.length))] + offset;
+              events.push({
+                time: st,
+                duration: 6.2 + rng() * 2.5,
+                midi: sMidi,
+                velocity: (0.18 + rng() * 0.05) * env,
+                instrument: 'synth',
+                chordName: rootName,
+                pan: rng() < 0.5 ? -0.45 : 0.45
+              });
+            }
+            st += (9.5 + rng() * 6.5) * paceMul;
+          }
+        }
+
+        // Layer 2c: Handpan (expressive touches + bottom Gu air-cavity hits over the pedal drone)
+        if (state.instruments.handpan.enabled) {
+          let ht = 3.6 + rng() * 2.2;
+          let hStep = 0;
+          while (ht < totalDur - 5.0) {
+            const prog = ht / Math.max(1, totalDur);
+            const phase = getMacroPhase(prog);
+            const env = getEnv(ht);
+            const arts = ['soft', 'top', 'bottom', 'shoulder', 'strong'];
+            const art = (phase.id === 0 || phase.id === 4)
+              ? (hStep % 3 === 0 ? 'bottom' : 'soft')
+              : arts[(hStep + Math.floor(rng() * 2)) % arts.length];
+            const raw = art === 'bottom'
+              ? pool.drone[0] + offset
+              : pool.midPiano[(hStep * 2 + Math.floor(rng() * 3)) % pool.midPiano.length] + offset;
+            let hm = raw;
+            if (art !== 'bottom') {
+              while (hm < 55) hm += 12;
+              while (hm > 72) hm -= 12;
+            }
+            const artVel = art === 'strong' ? 0.58 : (art === 'bottom' ? 0.48 : (art === 'top' ? 0.50 : 0.30));
+            events.push({
+              time: ht,
+              duration: art === 'bottom' ? 1.6 : (art === 'shoulder' ? 0.55 : 4.5 + rng() * 1.5),
+              midi: hm,
+              velocity: (artVel + rng() * 0.08) * env * (phase.id >= 1 && phase.id <= 3 ? 1.0 : 0.78),
+              instrument: 'handpan',
+              articulation: art,
+              chordName: rootName,
+              pan: art === 'bottom' ? 0 : (hStep % 2 === 0 ? -0.38 : 0.38)
+            });
+            ht += (phase.id >= 2 && phase.id <= 3 ? 3.2 + rng() * 2.4 : 5.6 + rng() * 3.4) * paceMul;
+            hStep++;
+          }
+        }
+
+        if (state.instruments.celesta.enabled) {
+          let ct = totalDur * 0.22 + rng() * 6.0;
+          while (ct < totalDur * 0.85) {
+            const env = getEnv(ct);
+            const raw = pool.midPiano[Math.floor(rng() * pool.midPiano.length)] + offset;
+            let warmHigh = raw < 67 ? raw + 12 : raw;
+            while (warmHigh > 79) warmHigh -= 12;
+            events.push({ time: ct, duration: 4.8 + rng() * 2.0, midi: warmHigh, velocity: (0.18 + rng() * 0.08) * env, instrument: 'celesta', chordName: rootName, pan: rng() < 0.5 ? -0.32 : 0.32 });
+            ct += (8.5 + rng() * 8.0) * paceMul * (1.3 - densityNorm * 0.4);
+          }
+        }
+
+        events.sort((a, b) => a.time - b.time);
+        return { events, chordTimeline, totalDur, tempoCurve };
+      }
+
+      // --- Algorithmic Score Generator (General Mode also gets 5-Phase Macro-Evolution & expressive piano!) ---
+      // Партитура всегда пишется для всех инструментов: вкл/выкл не меняет мелодию
+      function buildScore() {
+        const list = Object.values(state.instruments);
+        const saved = list.map((c) => c.enabled);
+        list.forEach((c) => { c.enabled = true; });
+        const score = composeScore();
+        list.forEach((c, i) => { c.enabled = saved[i]; });
+        return score;
+      }
+
+      // --- 4th Mode: "The Water Diviner" inspired Grand Piano score ---
+      function buildWaterDivinerScore(rng, tempoCurve) {
+        const offset = state.keyOffset || 0;
+        const totalDur = state.duration;
+        const titles = [
+          'Water Diviner: Дыхание и перебор',
+          'Water Diviner: Волна арпеджио',
+          'Water Diviner: Тихая кульминация'
+        ];
+        state.motifStyleLabel = titles[Math.floor(rng() * titles.length)];
+
+        const progressions = [
+          [
+            { name: 'Aadd9',   bass: 45, arp: [52, 57, 61, 64, 61, 57], mel: [73, 71, 69, 64] },
+            { name: 'F#m7',    bass: 42, arp: [49, 54, 57, 61, 57, 54], mel: [69, 73, 76, 73] },
+            { name: 'Dmaj7',   bass: 38, arp: [45, 50, 54, 57, 54, 50], mel: [73, 74, 73, 69] },
+            { name: 'Esus4/E', bass: 40, arp: [47, 52, 57, 59, 56, 52], mel: [71, 68, 69, 71] }
+          ],
+          [
+            { name: 'F#m9',    bass: 42, arp: [49, 54, 57, 61, 59, 57], mel: [73, 71, 69, 68] },
+            { name: 'Dmaj9',   bass: 38, arp: [45, 50, 54, 57, 61, 57], mel: [69, 71, 73, 74] },
+            { name: 'A',       bass: 45, arp: [52, 57, 61, 64, 61, 57], mel: [76, 73, 71, 69] },
+            { name: 'Eadd9',   bass: 40, arp: [47, 52, 56, 59, 64, 59], mel: [71, 73, 71, 68] }
+          ]
+        ];
+        const progChords = progressions[Math.floor(rng() * progressions.length)];
+
+        const events = [];
+        const chordTimeline = [];
+        let t = 0.5;
+        let barIdx = 0;
+
+        while (t < totalDur - 3.0) {
+          const progress = t / Math.max(1, totalDur);
+          const phase = getMacroPhase(progress);
+          const curBpm = tempoCurve.getBpm(progress);
+          const tempoMul = tempoCurve.getMultiplier(progress);
+          const chord = progChords[barIdx % progChords.length];
+          const chordName = transposeChordName(chord.name, offset);
+
+          const beatSec = 60 / curBpm;
+          const barDur = Math.min(8 * beatSec, totalDur - t - 1.2);
+          if (barDur < 2.6) break;
+
+          chordTimeline.push({ time: t, end: t + barDur, name: chordName, phaseName: phase.name, bpm: curBpm });
+
+          const fadeIn = Math.min(1, (t + 1.8) / Math.min(8, totalDur * 0.12));
+          const fadeOut = Math.min(1, (totalDur - t) / Math.min(14, totalDur * 0.16));
+          const env = Math.max(0.26, Math.min(fadeIn, fadeOut));
+
+          if (state.instruments.synth.enabled && phase.id >= 1 && phase.id <= 3) {
+            events.push({
+              time: t + 0.6,
+              duration: barDur + 1.2,
+              midi: chord.arp[2] + offset,
+              velocity: 0.16 * env,
+              instrument: 'synth',
+              chordName,
+              pan: barIdx % 2 === 0 ? -0.45 : 0.45
+            });
+          }
+          if (state.instruments.organ.enabled && phase.id >= 2 && phase.id <= 3 && rng() < 0.7) {
+            events.push({
+              time: t + 0.9,
+              duration: barDur + 1.0,
+              midi: chord.arp[0] + offset,
+              velocity: 0.22 * env,
+              instrument: 'organ',
+              chordName,
+              pan: 0
+            });
+          }
+          if (state.instruments.handpan.enabled && phase.id >= 1 && phase.id <= 3) {
+            const hm = chord.arp[(barIdx + 2) % chord.arp.length] + offset;
+            events.push({
+              time: t + barDur * 0.5,
+              duration: 4.2,
+              midi: hm > 72 ? hm - 12 : hm,
+              velocity: 0.36 * env,
+              instrument: 'handpan',
+              chordName,
+              pan: barIdx % 2 === 0 ? -0.36 : 0.36
+            });
+          }
+          if (state.instruments.bass.enabled && phase.id >= 1 && phase.id <= 3) {
+            events.push({
+              time: t + 0.1,
+              duration: Math.max(2.6, barDur - 0.5),
+              midi: (chord.bass < 41 ? chord.bass + 12 : chord.bass) + offset,
+              velocity: 0.28 * env,
+              instrument: 'bass',
+              chordName,
+              pan: 0
+            });
+          }
+
+          if (state.instruments.piano.enabled) {
+            const pPan = (midi) => Math.max(-0.36, Math.min(0.36, (midi - 60) * 0.018));
+
+            if (phase.id === 0) {
+              const rolled = [chord.bass, chord.arp[0], chord.arp[2], chord.mel[0]];
+              rolled.forEach((m, i) => {
+                events.push({
+                  time: t + i * (0.095 + rng() * 0.04),
+                  duration: Math.max(3.8, barDur * 0.96),
+                  midi: m + offset,
+                  velocity: (0.40 + (i === rolled.length - 1 ? 0.12 : 0) + rng() * 0.06) * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(m)
+                });
+              });
+              if (rng() < 0.65) {
+                const ans = chord.mel[1] + offset;
+                events.push({
+                  time: t + barDur * 0.56,
+                  duration: barDur * 0.52,
+                  midi: ans,
+                  velocity: 0.44 * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(ans)
+                });
+              }
+            } else if (phase.id === 1) {
+              const steps = 8;
+              const stepSec = barDur / steps;
+              events.push({
+                time: t,
+                duration: barDur + 0.8,
+                midi: chord.bass + offset,
+                velocity: 0.44 * env,
+                instrument: 'piano',
+                chordName,
+                pan: -0.22
+              });
+              for (let s = 0; s < steps; s++) {
+                const m = chord.arp[s % chord.arp.length] + offset;
+                events.push({
+                  time: t + s * stepSec + (rng() - 0.5) * 0.025,
+                  duration: stepSec * 3.4,
+                  midi: m,
+                  velocity: (0.31 + (s % 4 === 0 ? 0.08 : 0) + rng() * 0.05) * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(m)
+                });
+              }
+              [0, 4].forEach((slot, idx) => {
+                const m = chord.mel[(barIdx + idx) % chord.mel.length] + offset;
+                events.push({
+                  time: t + slot * stepSec + 0.015,
+                  duration: stepSec * 4.5,
+                  midi: m,
+                  velocity: (0.58 + (idx === 1 ? 0.06 : 0)) * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(m)
+                });
+              });
+            } else if (phase.id === 2 || phase.id === 3) {
+              const steps = tempoMul > 1.15 ? 12 : 8;
+              const stepSec = barDur / steps;
+              events.push({
+                time: t,
+                duration: barDur + 0.9,
+                midi: chord.bass + offset,
+                velocity: 0.50 * env,
+                instrument: 'piano',
+                chordName,
+                pan: -0.24
+              });
+              for (let s = 0; s < steps; s++) {
+                const m = chord.arp[s % chord.arp.length] + offset;
+                const accent = s % 4 === 0 ? 0.11 : (s % 2 === 0 ? 0.04 : 0);
+                events.push({
+                  time: t + s * stepSec + (rng() - 0.5) * 0.02,
+                  duration: stepSec * 3.6,
+                  midi: m,
+                  velocity: (0.35 + accent + rng() * 0.04) * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(m)
+                });
+              }
+              const melSlots = phase.id === 3 ? [0, 0.25, 0.5, 0.75] : [0, 0.375, 0.625];
+              melSlots.forEach((frac, idx) => {
+                const m = chord.mel[idx % chord.mel.length] + offset;
+                const vel = (phase.id === 3 ? 0.72 : 0.64) * env;
+                events.push({
+                  time: t + frac * barDur + 0.01,
+                  duration: Math.max(2.0, barDur * 0.45),
+                  midi: m,
+                  velocity: vel,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(m)
+                });
+                if (phase.id === 3 && idx % 2 === 0 && m + 12 <= 84) {
+                  events.push({
+                    time: t + frac * barDur + 0.022,
+                    duration: Math.max(2.4, barDur * 0.52),
+                    midi: m + 12,
+                    velocity: vel * 0.68,
+                    instrument: 'piano',
+                    chordName,
+                    pan: pPan(m + 12)
+                  });
+                }
+              });
+            } else {
+              events.push({
+                time: t,
+                duration: Math.max(4.5, barDur * 1.1),
+                midi: chord.bass + offset,
+                velocity: 0.38 * env,
+                instrument: 'piano',
+                chordName,
+                pan: -0.18
+              });
+              const hi = chord.mel[barIdx % chord.mel.length] + offset;
+              events.push({
+                time: t + barDur * 0.22,
+                duration: Math.max(4.0, barDur * 0.9),
+                midi: hi,
+                velocity: 0.42 * env,
+                instrument: 'piano',
+                chordName,
+                pan: pPan(hi)
+              });
+              if (rng() < 0.5) {
+                const hi2 = (chord.arp[3] || chord.arp[2]) + offset;
+                events.push({
+                  time: t + barDur * 0.62,
+                  duration: Math.max(3.6, barDur * 0.8),
+                  midi: hi2,
+                  velocity: 0.33 * env,
+                  instrument: 'piano',
+                  chordName,
+                  pan: pPan(hi2)
+                });
+              }
+            }
+          }
+
+          t += barDur;
+          barIdx++;
+        }
+
+        events.sort((a, b) => a.time - b.time);
+        return { events, chordTimeline, totalDur, tempoCurve };
+      }
+
+      function composeScore() {
+        const rng = createRNG(state.seed);
+        const tempoCurve = createTempoCurve(rng, state.pace);
+        if (state.waterDivinerMode) {
+          return buildWaterDivinerScore(rng, tempoCurve);
+        }
+        if (state.droneMode) {
+          return buildDroneOriginalScore(rng, tempoCurve);
+        }
+        if (state.tranquillityMode) {
+          return buildTranquillityScore(rng, tempoCurve);
+        }
+        const scaleObj = SCALES[state.scale] || SCALES.major;
+        const pace = PACE_CONFIG[state.pace] || PACE_CONFIG.slow;
+        const totalDur = state.duration;
+        const motifStyle = MOTIF_STYLES[Math.floor(rng() * MOTIF_STYLES.length)];
+        state.motifStyleLabel = motifStyle.label;
+
+        const events = [];
+        const chordTimeline = [];
+
+        let t = 0.4;
+        let chordIndex = 0;
+        let lastChordIdx = -1;
+        let barIdx = 0;
+
+        while (t < totalDur - 2.5) {
+          const progress = t / Math.max(1, totalDur);
+          const phase = getMacroPhase(progress);
+
+          // Choose chords biased by phase (opening/closing favor tonic; middle explores full palette)
+          if (barIdx === 0 || ((phase.id === 0 || phase.id === 4) && rng() < 0.48 && lastChordIdx !== 0)) {
+            chordIndex = 0;
+          } else {
+            let candidate = Math.floor(rng() * scaleObj.chords.length);
+            if (candidate === lastChordIdx) candidate = (candidate + 1) % scaleObj.chords.length;
+            chordIndex = candidate;
+          }
+          lastChordIdx = chordIndex;
+
+          const chord = scaleObj.chords[chordIndex];
+          const tempoMul = tempoCurve.getMultiplier(progress);
+          const curBpm = tempoCurve.getBpm(progress);
+          const beatsPerBar = (phase.id === 0 || phase.id === 4) ? 10 : 8;
+          const chordDur = Math.min((beatsPerBar * (60 / curBpm)) * (0.90 + rng() * 0.20), totalDur - t - 1.2);
+          if (chordDur < 3.0) break;
+
+          chordTimeline.push({ time: t, end: t + chordDur, name: chord.name, phaseName: phase.name, bpm: curBpm });
+
+          const fadeIn = Math.min(1, (t + 1.8) / Math.min(10, totalDur * 0.14));
+          const fadeOut = Math.min(1, (totalDur - t) / Math.min(14, totalDur * 0.18));
+          const env = Math.max(0.22, Math.min(fadeIn, fadeOut));
+
+          // 1. Deep Basses (non-overlapping)
+          if (state.instruments.bass.enabled && (phase.id > 0 || barIdx > 0)) {
+            events.push({
+              time: t + 0.15 + rng() * 0.22,
+              duration: Math.max(2.6, chordDur - 0.8),
+              midi: chord.bass < 40 ? chord.bass + 12 : chord.bass,
+              velocity: (0.35 + rng() * 0.10) * env * phase.bassMul,
+              instrument: 'bass',
+              chordName: chord.name,
+              pan: 0
+            });
+          }
+
+          // 2. Warm Organ (grows fuller in middle phases)
+          if (state.instruments.organ.enabled) {
+            const voiceCount = (phase.id >= 2 && phase.id <= 3) ? 3 : 2;
+            const chosen = [];
+            for (let v = 0; v < voiceCount; v++) {
+              const note = chord.tones[Math.min(chord.tones.length - 1, v * 2 + (rng() < 0.4 ? 1 : 0))];
+              if (!chosen.includes(note)) chosen.push(note);
+            }
+            chosen.forEach((midi, idx) => {
+              events.push({
+                time: t + 0.25 + idx * (0.32 + rng() * 0.35),
+                duration: Math.max(3.0, chordDur + 0.35),
+                midi,
+                velocity: (0.28 + rng() * 0.10) * env * phase.organMul,
+                instrument: 'organ',
+                chordName: chord.name,
+                pan: (idx % 2 === 0 ? -0.24 : 0.24)
+              });
+            });
+          }
+
+          // 3. Ambient Strings Pad
+          if (state.instruments.pad.enabled && (phase.id >= 1 || barIdx > 0)) {
+            const padNotes = [chord.tones[0], chord.tones[2]].filter(Boolean);
+            padNotes.forEach((midi, idx) => {
+              events.push({
+                time: t + idx * 0.45,
+                duration: chordDur + 1.8,
+                midi,
+                velocity: (0.24 + rng() * 0.09) * env * phase.organMul,
+                instrument: 'pad',
+                chordName: chord.name,
+                pan: idx === 0 ? -0.2 : 0.2
+              });
+            });
+          }
+
+          // 4. Expressive Piano synced to live BPM curve
+          const barStartEvIdx = events.length;
+          if (state.instruments.piano.enabled) {
+            const pattern = tempoMul > 1.22
+              ? (rng() < 0.55 ? 'rubato_cascade' : 'broken_rocking')
+              : phase.patterns[(barIdx + Math.floor(rng() * phase.patterns.length)) % phase.patterns.length];
+            emitPianoPattern(events, pattern, t, chordDur, chord, 0, env, phase, rng, chord.name, tempoMul);
+          }
+
+          // 4b. Distant Keyboard Synth: warm analog backdrop + soft shadowing of piano notes
+          if (state.instruments.synth.enabled) {
+            const barPianoNotes = events.slice(barStartEvIdx).filter((e) => e.instrument === 'piano' && e.midi >= 56);
+            if (barIdx === 0 || rng() < 0.80) {
+              const sNotes = [chord.tones[1] || chord.tones[0], chord.tones[3] || chord.tones[2]].filter(Boolean);
+              sNotes.forEach((midi, idx) => {
+                events.push({
+                  time: t + 0.85 + idx * (0.5 / Math.max(0.75, tempoMul)),
+                  duration: Math.max(3.0, chordDur - 0.6),
+                  midi,
+                  velocity: (0.21 + rng() * 0.06) * env * (phase.id >= 1 && phase.id <= 3 ? 1.05 : 0.82),
+                  instrument: 'synth',
+                  chordName: chord.name,
+                  pan: idx === 0 ? -0.44 : 0.44
+                });
+              });
+            }
+            const maxEchoes = phase.id >= 2 && phase.id <= 3 ? 3 : 2;
+            const step = Math.max(1, Math.floor(barPianoNotes.length / maxEchoes));
+            let echoed = 0;
+            for (let pi = 0; pi < barPianoNotes.length && echoed < maxEchoes; pi += step) {
+              const pEv = barPianoNotes[pi];
+              const echoDelay = (0.55 + rng() * 0.42) / Math.max(0.72, tempoMul);
+              if (pEv.time + echoDelay < totalDur - 1.5) {
+                events.push({
+                  time: pEv.time + echoDelay,
+                  duration: Math.min(5.0, Math.max(2.3, pEv.duration * 0.72)),
+                  midi: pEv.midi,
+                  velocity: Math.min(0.32, pEv.velocity * 0.56),
+                  instrument: 'synth',
+                  chordName: chord.name,
+                  pan: pEv.pan >= 0 ? -0.46 : 0.46
+                });
+                echoed++;
+              }
+            }
+          }
+
+          // 4c. Handpan (soft/strong touches, top ding, bottom Gu cavity, shoulder muted tap)
+          if (state.instruments.handpan.enabled) {
+            if (phase.id >= 1 && phase.id <= 3 && rng() < 0.65) {
+              events.push({
+                time: t + 0.5 + rng() * 0.3,
+                duration: 1.5,
+                midi: Math.max(41, Math.min(52, chord.bass)),
+                velocity: 0.46 * env,
+                instrument: 'handpan',
+                articulation: 'bottom',
+                chordName: chord.name,
+                pan: 0
+              });
+            }
+            const hpCount = (phase.id === 0 || phase.id === 4) ? 2 : 3;
+            for (let hi = 0; hi < hpCount; hi++) {
+              const ht = t + 1.35 + hi * (chordDur * 0.27) + rng() * 0.4;
+              if (ht > t + chordDur - 1.2) break;
+              const rawT = chord.tones[(barIdx + hi * 2) % chord.tones.length];
+              let hm = rawT;
+              while (hm < 55) hm += 12;
+              while (hm > 72) hm -= 12;
+              const arts = ['soft', 'top', 'strong', 'shoulder'];
+              const art = (phase.id === 0 || phase.id === 4) ? (hi === 0 ? 'top' : 'soft') : arts[(barIdx + hi) % arts.length];
+              const artVel = art === 'strong' ? 0.60 : (art === 'top' ? 0.50 : 0.30);
+              events.push({
+                time: ht,
+                duration: art === 'shoulder' ? 0.6 : 4.2 + rng() * 1.4,
+                midi: hm,
+                velocity: (artVel + rng() * 0.08) * env,
+                instrument: 'handpan',
+                articulation: art,
+                chordName: chord.name,
+                pan: hi % 2 === 0 ? -0.35 : 0.35
+              });
+            }
+          }
+
+          // 5. Soft Celesta (mostly blooms in Phases 2-4)
+          if (state.instruments.celesta.enabled && phase.id >= 1 && phase.id <= 3) {
+            const bellCount = rng() < 0.32 + (state.density / 180) * phase.densityMul ? (rng() < 0.4 ? 2 : 1) : 0;
+            for (let b = 0; b < bellCount; b++) {
+              const bt = t + 1.5 + rng() * Math.max(1.5, chordDur - 2.8);
+              const baseTone = chord.tones[Math.floor(rng() * chord.tones.length)];
+              let warmHigh = baseTone < 67 ? baseTone + 12 : baseTone;
+              while (warmHigh > 79) warmHigh -= 12;
+              events.push({
+                time: bt,
+                duration: 3.8 + rng() * 2.2,
+                midi: warmHigh,
+                velocity: (0.19 + rng() * 0.11) * env,
+                instrument: 'celesta',
+                chordName: chord.name,
+                pan: b % 2 === 0 ? -0.32 : 0.32
+              });
+            }
+          }
+
+          t += chordDur;
+          barIdx++;
+        }
+
+        events.sort((a, b) => a.time - b.time);
+        return { events, chordTimeline, totalDur, tempoCurve };
+      }
+
+      // --- Algorithmic Stereo Cathedral Reverb Impulse ---
+      function createReverbImpulse(ctx, seconds, decay) {
+        const rate = ctx.sampleRate;
+        const length = Math.floor(rate * seconds);
+        const impulse = ctx.createBuffer(2, length, rate);
+        const rng = createRNG(9001);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < length; i++) {
+            const n = rng() * 2 - 1;
+            // Gentle one-pole lowpass so the reverb tail is warm & dark, never harsh
+            lp = lp * 0.72 + n * 0.28;
+            const env = Math.pow(1 - i / length, decay);
+            // Smooth pre-fade to avoid initial click
+            const attack = i < rate * 0.03 ? i / (rate * 0.03) : 1;
+            data[i] = lp * env * attack * 0.85;
+          }
+        }
+        return impulse;
+      }
+
+      // Cached soft organic air/bow-rosin noise buffer (removes sterile electronic synth feel)
+      const noiseBufferCache = new WeakMap();
+      function getOrganicNoiseBuffer(ctx) {
+        if (noiseBufferCache.has(ctx)) return noiseBufferCache.get(ctx);
+        const rate = ctx.sampleRate;
+        const len = Math.floor(rate * 3.0);
+        const buf = ctx.createBuffer(1, len, rate);
+        const data = buf.getChannelData(0);
+        const rng = createRNG(7717);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = rng() * 2 - 1;
+          last = (last + 0.04 * white) / 1.04; // warm brownian air texture
+          data[i] = last * 2.6;
+        }
+        noiseBufferCache.set(ctx, buf);
+        return buf;
+      }
+
+      // --- Instrument Synthesizers (Psychoacoustically balanced: zero sub-pressure, zero 3-4 kHz harshness) ---
+      function scheduleNote(ctx, graphOrDest, ev, startOffset, detuneCents, instConfig) {
+        const start = startOffset + ev.time;
+        const dur = ev.duration;
+        const freq = midiToFreq(ev.midi, detuneCents);
+        const vel = ev.velocity * (instConfig[ev.instrument]?.gain ?? 0.6);
+        if (instConfig[ev.instrument]?.enabled === false || vel <= 0.002) return [];
+
+        // Acoustic Parallax Depth Routing:
+        // 1st plane (near): Piano | 2nd plane (mid): Organ | 3rd plane (far): Synth, Bass, Strings, Celesta
+        let destination = graphOrDest;
+        if (graphOrDest && graphOrDest.nearBus) {
+          if (ev.instrument === 'piano') destination = graphOrDest.nearBus;
+          else if (ev.instrument === 'organ') destination = graphOrDest.midBus;
+          else destination = graphOrDest.farBus;
+        }
+
+        const created = [];
+
+        // Subtle stereo placement reduces headphone ear fatigue
+        let targetNode = destination;
+        if (typeof ctx.createStereoPanner === 'function' && ev.pan) {
+          const panner = ctx.createStereoPanner();
+          panner.pan.setValueAtTime(ev.pan, start);
+          panner.connect(destination);
+          targetNode = panner;
+          created.push(panner);
+        }
+
+        if (ev.instrument === 'piano') {
+          const decodedMap = pianoDecodedCache.get(ctx);
+          if (decodedMap && decodedMap.size > 0) {
+            const pick = findNearestPianoSample(decodedMap, ev.midi);
+            if (pick) {
+              const srcNode = ctx.createBufferSource();
+              srcNode.buffer = pick.buffer;
+              const semiDiff = (ev.midi - pick.midi) + (detuneCents / 100);
+              srcNode.playbackRate.setValueAtTime(Math.pow(2, semiDiff / 12), start);
+
+              const gainNode = ctx.createGain();
+              const peakGain = Math.min(1.15, vel * 0.92);
+              const releaseStart = start + Math.max(0.45, dur);
+              const releaseEnd = releaseStart + Math.min(2.6, Math.max(1.2, dur * 0.45));
+
+              gainNode.gain.setValueAtTime(0.0001, start);
+              gainNode.gain.linearRampToValueAtTime(peakGain, start + 0.005);
+              gainNode.gain.setValueAtTime(peakGain, releaseStart);
+              gainNode.gain.exponentialRampToValueAtTime(0.0001, releaseEnd);
+
+              srcNode.connect(gainNode);
+              gainNode.connect(targetNode);
+              srcNode.start(start);
+              srcNode.stop(Math.min(start + pick.buffer.duration / Math.max(0.5, srcNode.playbackRate.value), releaseEnd + 0.08));
+              created.push(srcNode, gainNode);
+              return created;
+            }
+          }
+          // Fallback: Expressive Acoustic/Felt Piano synthesis when offline
+          const gainNode = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.Q.value = 0.65;
+          const strikeCutoff = Math.min(2550, Math.max(850, freq * (3.1 + vel * 2.4)));
+          filter.frequency.setValueAtTime(strikeCutoff, start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.35), start + Math.min(1.6, dur * 0.45));
+
+          gainNode.gain.setValueAtTime(0.0001, start);
+          gainNode.gain.linearRampToValueAtTime(vel * 0.36, start + 0.007);
+          gainNode.gain.exponentialRampToValueAtTime(vel * 0.17, start + Math.min(0.85, dur * 0.25));
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.6);
+
+          // Main string + slightly detuned unison string for acoustic realism
+          const osc1a = ctx.createOscillator();
+          osc1a.type = 'triangle';
+          osc1a.frequency.setValueAtTime(freq, start);
+
+          const osc1b = ctx.createOscillator();
+          osc1b.type = 'sine';
+          osc1b.frequency.setValueAtTime(freq, start);
+          osc1b.detune.setValueAtTime(1.8, start);
+          const g1b = ctx.createGain();
+          g1b.gain.value = 0.55;
+
+          // 2nd harmonic with natural slight piano inharmonicity & faster decay
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2.001, start);
+          const g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.24, start);
+          g2.gain.exponentialRampToValueAtTime(0.04, start + Math.min(1.1, dur * 0.35));
+
+          // 3rd harmonic ONLY on the brief initial hammer strike (vanishes in 0.32s so never shrill!)
+          const osc3 = ctx.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * 3.004, start);
+          const g3 = ctx.createGain();
+          g3.gain.setValueAtTime(0.09, start);
+          g3.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+
+          osc1a.connect(filter);
+          osc1b.connect(g1b); g1b.connect(filter);
+          osc2.connect(g2); g2.connect(filter);
+          osc3.connect(g3); g3.connect(filter);
+          filter.connect(gainNode);
+          gainNode.connect(targetNode);
+
+          const stopAt = start + dur + 0.65;
+          osc1a.start(start); osc1b.start(start); osc2.start(start); osc3.start(start);
+          osc1a.stop(stopAt); osc1b.stop(stopAt); osc2.stop(stopAt); osc3.stop(stopAt);
+          created.push(osc1a, osc1b, osc2, osc3, gainNode);
+        } else if (ev.instrument === 'organ') {
+          // Dark Solemn Cathedral Organ / Bowed Bourdon: deeply filtered detuned ensemble + wavy LFO swell + pipe air breath
+          const envGain = ctx.createGain();
+          const waveGain = ctx.createGain();
+          waveGain.gain.setValueAtTime(0.84, start);
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(instConfig.bass?.enabled ? 110 : 68, start);
+
+          // 2-stage warm dark lowpass removes all buzzy/electronic edges -> solemn, velvety, slightly brooding pipes
+          const lp1 = ctx.createBiquadFilter();
+          lp1.type = 'lowpass';
+          lp1.Q.value = 0.65;
+          lp1.frequency.setValueAtTime(340, start);
+          lp1.frequency.linearRampToValueAtTime(640, start + dur * 0.45);
+          lp1.frequency.linearRampToValueAtTime(300, start + dur);
+
+          const lp2 = ctx.createBiquadFilter();
+          lp2.type = 'lowpass';
+          lp2.Q.value = 0.5;
+          lp2.frequency.setValueAtTime(780, start);
+
+          const attack = Math.min(2.8, dur * 0.36);
+          const release = Math.min(2.8, dur * 0.36);
+          envGain.gain.setValueAtTime(0.0001, start);
+          envGain.gain.linearRampToValueAtTime(vel * 0.28, start + attack);
+          envGain.gain.linearRampToValueAtTime(vel * 0.22, start + Math.max(attack + 0.1, dur - release));
+          envGain.gain.exponentialRampToValueAtTime(0.0001, start + dur + 1.0);
+
+          const stopAt = start + dur + 1.1;
+
+          // Wavy amplitude & filter undulation ("волнисто")
+          const lfoWave = ctx.createOscillator();
+          lfoWave.type = 'sine';
+          lfoWave.frequency.setValueAtTime(0.24 + (ev.midi % 5) * 0.025, start);
+          const lfoAmpDepth = ctx.createGain();
+          lfoAmpDepth.gain.value = 0.16;
+          lfoWave.connect(lfoAmpDepth);
+          lfoAmpDepth.connect(waveGain.gain);
+
+          const lfoFiltDepth = ctx.createGain();
+          lfoFiltDepth.gain.value = 95;
+          lfoWave.connect(lfoFiltDepth);
+          lfoFiltDepth.connect(lp1.frequency);
+
+          lfoWave.start(start);
+          lfoWave.stop(stopAt);
+          created.push(lfoWave);
+
+          // Slow organic pitch-drift LFO (prevents sterile static electronic tone)
+          const lfoPitch = ctx.createOscillator();
+          lfoPitch.type = 'sine';
+          lfoPitch.frequency.setValueAtTime(0.15, start);
+          const lfoPitchDepth = ctx.createGain();
+          lfoPitchDepth.gain.value = 5.5; // ±5.5 cents gentle pipe/string warmth
+          lfoPitch.connect(lfoPitchDepth);
+          lfoPitch.start(start);
+          lfoPitch.stop(stopAt);
+          created.push(lfoPitch);
+
+          // Dark solemn voiced ensemble (deep filtered sawtooths + warm sine body — zero nasal 2x/3x electronic whine)
+          const voices = [
+            { r: 0.5, w: instConfig.bass?.enabled ? 0.12 : 0.32, type: 'sine', det: -3 },
+            { r: 1.0, w: 0.38, type: 'sawtooth', det: -7.5 },
+            { r: 1.0, w: 0.38, type: 'sawtooth', det:  7.5 },
+            { r: 1.0, w: 0.32, type: 'sine',     det:  0 }
+          ];
+          voices.forEach((v) => {
+            const osc = ctx.createOscillator();
+            osc.type = v.type;
+            osc.frequency.setValueAtTime(freq * v.r, start);
+            osc.detune.setValueAtTime(v.det, start);
+            lfoPitchDepth.connect(osc.detune);
+            const g = ctx.createGain();
+            g.gain.value = v.w;
+            osc.connect(g);
+            g.connect(hp);
+            osc.start(start);
+            osc.stop(stopAt);
+            created.push(osc);
+          });
+
+          // Subtle wooden pipe-air / bow breath texture
+          const air = ctx.createBufferSource();
+          air.buffer = getOrganicNoiseBuffer(ctx);
+          air.loop = true;
+          const airBp = ctx.createBiquadFilter();
+          airBp.type = 'bandpass';
+          airBp.frequency.setValueAtTime(Math.min(580, Math.max(180, freq * 1.4)), start);
+          airBp.Q.value = 1.4;
+          const airGain = ctx.createGain();
+          airGain.gain.value = 0.085;
+          air.connect(airBp);
+          airBp.connect(airGain);
+          airGain.connect(hp);
+          air.start(start);
+          air.stop(stopAt);
+          created.push(air);
+
+          hp.connect(lp1);
+          lp1.connect(lp2);
+          lp2.connect(waveGain);
+          waveGain.connect(envGain);
+          envGain.connect(targetNode);
+          created.push(envGain, waveGain);
+        } else if (ev.instrument === 'bass') {
+          // Warm Acoustic Contrabass: gentle fundamental + 2nd harmonic body (missing-fundamental warmth without ear-drum pressure)
+          const gainNode = ctx.createGain();
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.Q.value = 0.6;
+          hp.frequency.setValueAtTime(60, start);
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.value = 0.6;
+          lp.frequency.setValueAtTime(240, start);
+
+          const attack = Math.min(2.2, dur * 0.32);
+          gainNode.gain.setValueAtTime(0.0001, start);
+          gainNode.gain.linearRampToValueAtTime(vel * 0.21, start + attack);
+          gainNode.gain.setValueAtTime(vel * 0.17, start + Math.max(attack + 0.1, dur - 1.6));
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.6);
+
+          const oscFund = ctx.createOscillator();
+          oscFund.type = 'sine';
+          oscFund.frequency.setValueAtTime(freq, start);
+          const gFund = ctx.createGain();
+          gFund.gain.value = 0.58;
+
+          const oscBody = ctx.createOscillator();
+          oscBody.type = 'triangle';
+          oscBody.frequency.setValueAtTime(freq * 2, start);
+          const gBody = ctx.createGain();
+          gBody.gain.value = 0.36;
+
+          oscFund.connect(gFund); gFund.connect(hp);
+          oscBody.connect(gBody); gBody.connect(hp);
+          hp.connect(lp);
+          lp.connect(gainNode);
+          gainNode.connect(targetNode);
+
+          const stopAt = start + dur + 0.7;
+          oscFund.start(start); oscBody.start(start);
+          oscFund.stop(stopAt); oscBody.stop(stopAt);
+          created.push(oscFund, oscBody, gainNode);
+        } else if (ev.instrument === 'pad') {
+          // Deep Velvet Orchestral Strings / Bowed Cellos: 3 detuned dark voices + wavy swell + bow rosin breath
+          const envGain = ctx.createGain();
+          const waveGain = ctx.createGain();
+          waveGain.gain.setValueAtTime(0.82, start);
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(120, start);
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.value = 0.55;
+          lp.frequency.setValueAtTime(300, start);
+          lp.frequency.linearRampToValueAtTime(560, start + dur * 0.48);
+          lp.frequency.linearRampToValueAtTime(260, start + dur);
+
+          const attack = Math.min(3.4, dur * 0.40);
+          envGain.gain.setValueAtTime(0.0001, start);
+          envGain.gain.linearRampToValueAtTime(vel * 0.22, start + attack);
+          envGain.gain.exponentialRampToValueAtTime(0.0001, start + dur + 1.2);
+
+          const stopAt = start + dur + 1.3;
+
+          const lfoWave = ctx.createOscillator();
+          lfoWave.type = 'sine';
+          lfoWave.frequency.setValueAtTime(0.19, start);
+          const lfoDepth = ctx.createGain();
+          lfoDepth.gain.value = 0.18;
+          lfoWave.connect(lfoDepth);
+          lfoDepth.connect(waveGain.gain);
+          lfoWave.start(start);
+          lfoWave.stop(stopAt);
+          created.push(lfoWave);
+
+          const lfoDrift = ctx.createOscillator();
+          lfoDrift.type = 'sine';
+          lfoDrift.frequency.setValueAtTime(0.13, start);
+          const driftDepth = ctx.createGain();
+          driftDepth.gain.value = 6.5;
+          lfoDrift.connect(driftDepth);
+          lfoDrift.start(start);
+          lfoDrift.stop(stopAt);
+          created.push(lfoDrift);
+
+          [
+            { det: -10, type: 'sawtooth', w: 0.34 },
+            { det:   0, type: 'sine',     w: 0.38 },
+            { det:  10, type: 'sawtooth', w: 0.34 }
+          ].forEach((v) => {
+            const osc = ctx.createOscillator();
+            osc.type = v.type;
+            osc.frequency.setValueAtTime(freq, start);
+            osc.detune.setValueAtTime(v.det, start);
+            driftDepth.connect(osc.detune);
+            const g = ctx.createGain();
+            g.gain.value = v.w;
+            osc.connect(g);
+            g.connect(hp);
+            osc.start(start);
+            osc.stop(stopAt);
+            created.push(osc);
+          });
+
+          // Gentle bow/hall air texture
+          const bow = ctx.createBufferSource();
+          bow.buffer = getOrganicNoiseBuffer(ctx);
+          bow.loop = true;
+          const bowBp = ctx.createBiquadFilter();
+          bowBp.type = 'bandpass';
+          bowBp.frequency.setValueAtTime(420, start);
+          bowBp.Q.value = 1.2;
+          const bowG = ctx.createGain();
+          bowG.gain.value = 0.09;
+          bow.connect(bowBp);
+          bowBp.connect(bowG);
+          bowG.connect(hp);
+          bow.start(start);
+          bow.stop(stopAt);
+          created.push(bow);
+
+          hp.connect(lp);
+          lp.connect(waveGain);
+          waveGain.connect(envGain);
+          envGain.connect(targetNode);
+          created.push(envGain, waveGain);
+        } else if (ev.instrument === 'celesta') {
+          // Soft Wooden/Bell Celesta: NO 4x piercing sine! Soft 2x shimmer + warm 1.7 kHz lowpass
+          const gainNode = ctx.createGain();
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.value = 0.5;
+          lp.frequency.setValueAtTime(1650, start);
+
+          gainNode.gain.setValueAtTime(0.0001, start);
+          gainNode.gain.linearRampToValueAtTime(vel * 0.15, start + 0.045);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+          const osc1 = ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, start);
+
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2, start);
+          const g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.07, start);
+          g2.gain.exponentialRampToValueAtTime(0.0008, start + Math.min(0.6, dur * 0.25));
+
+          osc1.connect(lp);
+          osc2.connect(g2); g2.connect(lp);
+          lp.connect(gainNode);
+          gainNode.connect(targetNode);
+
+          const stopAt = start + dur + 0.15;
+          osc1.start(start); osc2.start(start);
+          osc1.stop(stopAt); osc2.stop(stopAt);
+          created.push(osc1, osc2, gainNode);
+        } else if (ev.instrument === 'synth') {
+          // Warm Distant Poly-Keys Synth (Juno/Prophet-inspired mellow keys, 3rd parallax plane):
+          // Soft 65ms onset so it never masks piano attack, gentle analog chorus drift, warm LPF bloom
+          const envGain = ctx.createGain();
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(175, start);
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.value = 0.65;
+          const openCut = Math.min(1850, Math.max(900, freq * 3.2));
+          lp.frequency.setValueAtTime(openCut, start);
+          lp.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 1.45), start + Math.min(2.2, dur * 0.65));
+
+          const attack = Math.min(0.18, Math.max(0.065, dur * 0.06));
+          const release = Math.min(1.6, dur * 0.42);
+          envGain.gain.setValueAtTime(0.0001, start);
+          envGain.gain.linearRampToValueAtTime(vel * 0.25, start + attack);
+          envGain.gain.exponentialRampToValueAtTime(vel * 0.16, start + Math.max(attack + 0.2, dur - release));
+          envGain.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.65);
+
+          const stopAt = start + dur + 0.75;
+
+          const lfo = ctx.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(0.24, start);
+          const lfoDepth = ctx.createGain();
+          lfoDepth.gain.value = 4.2;
+          lfo.connect(lfoDepth);
+          lfo.start(start);
+          lfo.stop(stopAt);
+          created.push(lfo);
+
+          [
+            { type: 'triangle', det: -5.0, w: 0.46 },
+            { type: 'sawtooth', det:  5.0, w: 0.22 },
+            { type: 'sine',     det:  0.0, w: 0.38 }
+          ].forEach((v) => {
+            const osc = ctx.createOscillator();
+            osc.type = v.type;
+            osc.frequency.setValueAtTime(freq, start);
+            osc.detune.setValueAtTime(v.det, start);
+            lfoDepth.connect(osc.detune);
+            const g = ctx.createGain();
+            g.gain.value = v.w;
+            osc.connect(g);
+            g.connect(hp);
+            osc.start(start);
+            osc.stop(stopAt);
+            created.push(osc);
+          });
+
+          hp.connect(lp);
+          lp.connect(envGain);
+          envGain.connect(targetNode);
+          created.push(envGain);
+        } else if (ev.instrument === 'handpan') {
+          const art = ev.articulation || 'top'; // soft | strong | top | bottom | shoulder
+          const masterEnv = ctx.createGain();
+
+          if (art === 'bottom') {
+            // Bottom shell / Gu air-cavity boom: deep hollow Helmholtz pitch-drop + soft air puff
+            const guOsc = ctx.createOscillator();
+            guOsc.type = 'sine';
+            const guBase = Math.max(68, Math.min(140, freq * 0.92));
+            guOsc.frequency.setValueAtTime(guBase * 1.18, start);
+            guOsc.frequency.exponentialRampToValueAtTime(guBase * 0.86, start + 0.14);
+            guOsc.frequency.exponentialRampToValueAtTime(guBase * 0.80, start + 0.9);
+
+            const guLp = ctx.createBiquadFilter();
+            guLp.type = 'lowpass';
+            guLp.frequency.setValueAtTime(340, start);
+
+            masterEnv.gain.setValueAtTime(0.0001, start);
+            masterEnv.gain.linearRampToValueAtTime(vel * 0.62, start + 0.014);
+            masterEnv.gain.exponentialRampToValueAtTime(0.0001, start + 1.15);
+
+            const air = ctx.createBufferSource();
+            air.buffer = getOrganicNoiseBuffer(ctx);
+            const airBp = ctx.createBiquadFilter();
+            airBp.type = 'bandpass';
+            airBp.frequency.setValueAtTime(210, start);
+            airBp.Q.value = 1.4;
+            const airG = ctx.createGain();
+            airG.gain.setValueAtTime(vel * 0.36, start);
+            airG.gain.exponentialRampToValueAtTime(0.0001, start + 0.075);
+
+            guOsc.connect(guLp);
+            guLp.connect(masterEnv);
+            air.connect(airBp);
+            airBp.connect(airG);
+            airG.connect(masterEnv);
+            masterEnv.connect(targetNode);
+
+            guOsc.start(start); guOsc.stop(start + 1.25);
+            air.start(start);   air.stop(start + 0.10);
+            created.push(guOsc, air, masterEnv);
+          } else if (art === 'shoulder') {
+            // Muted shoulder/rim ghost tap: short dry percussive steel-body knock
+            const knock = ctx.createOscillator();
+            knock.type = 'triangle';
+            knock.frequency.setValueAtTime(Math.min(620, Math.max(240, freq * 1.45)), start);
+            knock.frequency.exponentialRampToValueAtTime(Math.max(150, freq * 0.95), start + 0.09);
+
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(Math.min(1300, freq * 2.4), start);
+            bp.Q.value = 1.5;
+
+            const slap = ctx.createBufferSource();
+            slap.buffer = getOrganicNoiseBuffer(ctx);
+            const slapG = ctx.createGain();
+            slapG.gain.setValueAtTime(vel * 0.50, start);
+            slapG.gain.exponentialRampToValueAtTime(0.0001, start + 0.036);
+
+            masterEnv.gain.setValueAtTime(0.0001, start);
+            masterEnv.gain.linearRampToValueAtTime(vel * 0.38, start + 0.004);
+            masterEnv.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+
+            knock.connect(bp);
+            bp.connect(masterEnv);
+            slap.connect(slapG);
+            slapG.connect(bp);
+            masterEnv.connect(targetNode);
+
+            knock.start(start); knock.stop(start + 0.28);
+            slap.start(start);  slap.stop(start + 0.06);
+            created.push(knock, slap, masterEnv);
+          } else {
+            // Upper dome tonefield: soft touch / top ding / strong accented strike
+            const isSoft = art === 'soft';
+            const isStrong = art === 'strong';
+            const hp = ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.setValueAtTime(140, start);
+
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.Q.value = isStrong ? 0.85 : 0.65;
+            const cutStart = isSoft ? Math.min(1450, freq * 3.0) : (isStrong ? Math.min(3400, freq * 6.8) : Math.min(2500, freq * 5.0));
+            lp.frequency.setValueAtTime(cutStart, start);
+            lp.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 1.75), start + Math.min(2.2, dur * 0.5));
+
+            const decayTime = isSoft ? Math.max(2.0, Math.min(3.8, dur)) : Math.max(2.6, Math.min(5.4, dur));
+            const attack = isSoft ? 0.028 : (isStrong ? 0.005 : 0.012);
+            masterEnv.gain.setValueAtTime(0.0001, start);
+            masterEnv.gain.linearRampToValueAtTime(vel * (isStrong ? 0.62 : (isSoft ? 0.36 : 0.50)), start + attack);
+            masterEnv.gain.exponentialRampToValueAtTime(0.0001, start + decayTime + 0.35);
+
+            const stopAt = start + decayTime + 0.45;
+            const partials = isSoft
+              ? [
+                  { r: 1.0, det: 0.0, w: 0.78, dec: decayTime },
+                  { r: 2.0, det: 1.1, w: 0.14, dec: decayTime * 0.45 }
+                ]
+              : [
+                  { r: 1.0,   det:  0.0, w: 0.72, dec: decayTime },
+                  { r: 2.0,   det:  1.4, w: isStrong ? 0.42 : 0.30, dec: decayTime * (isStrong ? 0.68 : 0.56) },
+                  { r: 2.996, det: -1.8, w: isStrong ? 0.24 : 0.13, dec: Math.min(isStrong ? 2.1 : 1.5, decayTime * 0.36) }
+                ];
+            partials.forEach((p) => {
+              const osc = ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq * p.r, start);
+              osc.detune.setValueAtTime(p.det, start);
+              const pg = ctx.createGain();
+              pg.gain.setValueAtTime(p.w, start);
+              if (p.dec < decayTime) {
+                pg.gain.exponentialRampToValueAtTime(0.001, start + Math.max(0.15, p.dec));
+              }
+              osc.connect(pg);
+              pg.connect(hp);
+              osc.start(start);
+              osc.stop(stopAt);
+              created.push(osc);
+            });
+
+            // Finger / palm transient scaled by articulation
+            const tap = ctx.createBufferSource();
+            tap.buffer = getOrganicNoiseBuffer(ctx);
+            const tapBp = ctx.createBiquadFilter();
+            tapBp.type = 'bandpass';
+            tapBp.frequency.setValueAtTime(Math.min(isStrong ? 1450 : 1050, Math.max(360, freq * (isStrong ? 2.6 : 1.9))), start);
+            tapBp.Q.value = isStrong ? 1.3 : 1.8;
+            const tapG = ctx.createGain();
+            tapG.gain.setValueAtTime(vel * (isSoft ? 0.14 : (isStrong ? 0.64 : 0.38)), start);
+            tapG.gain.exponentialRampToValueAtTime(0.0001, start + (isStrong ? 0.042 : 0.026));
+            tap.connect(tapBp);
+            tapBp.connect(tapG);
+            tapG.connect(hp);
+            tap.start(start);
+            tap.stop(start + 0.06);
+            created.push(tap);
+
+            hp.connect(lp);
+            lp.connect(masterEnv);
+            masterEnv.connect(targetNode);
+            created.push(masterEnv);
+          }
+        }
+
+        return created;
+      }
+
+      // --- Master Audio Bus Builder (3-Plane Acoustic Parallax + Abbey Road Reverb + Ear-Comfort EQ) ---
+      function buildMasterGraph(ctx, reverbMixPct, masterVolPct) {
+        // 3 Depth Planes:
+        // 1) nearBus (Piano): closest, crispest dry presence, light tasteful room reverb
+        // 2) midBus  (Organ): right behind piano, balanced dry + cathedral wash
+        // 3) farBus  (Synth, Bass, Strings, Celesta): distant ambient horizon with air-absorption LPF & deep wet send
+        const nearBus = ctx.createGain();
+        const midBus  = ctx.createGain();
+        const farBus  = ctx.createGain();
+        const inputBus = midBus;
+
+        const dryBus = ctx.createGain();
+        const revBus = ctx.createGain();
+
+        // Near plane (Piano): 1.05 dry, 0.38 reverb send
+        const nearDry = ctx.createGain(); nearDry.gain.value = 1.05;
+        const nearRev = ctx.createGain(); nearRev.gain.value = 0.38;
+        nearBus.connect(nearDry); nearDry.connect(dryBus);
+        nearBus.connect(nearRev); nearRev.connect(revBus);
+
+        // Mid plane (Organ): subtle distance LPF (3900 Hz), 0.74 dry, 0.80 reverb send
+        const midAir = ctx.createBiquadFilter();
+        midAir.type = 'lowpass';
+        midAir.Q.value = 0.5;
+        midAir.frequency.value = 3900;
+        const midDry = ctx.createGain(); midDry.gain.value = 0.74;
+        const midRev = ctx.createGain(); midRev.gain.value = 0.80;
+        midBus.connect(midAir);
+        midAir.connect(midDry); midDry.connect(dryBus);
+        midAir.connect(midRev); midRev.connect(revBus);
+
+        // Far plane (Synth, Bass, Strings, Celesta): air-absorption LPF (2550 Hz), 0.46 dry, 1.18 reverb send
+        const farAir = ctx.createBiquadFilter();
+        farAir.type = 'lowpass';
+        farAir.Q.value = 0.5;
+        farAir.frequency.value = 2550;
+        const farDry = ctx.createGain(); farDry.gain.value = 0.46;
+        const farRev = ctx.createGain(); farRev.gain.value = 1.18;
+        farBus.connect(farAir);
+        farAir.connect(farDry); farDry.connect(dryBus);
+        farAir.connect(farRev); farRev.connect(revBus);
+
+        const dryGain = ctx.createGain();
+        const wetGain = ctx.createGain();
+        const wet = reverbMixPct / 100;
+        dryGain.gain.value = 1 - wet * 0.42;
+        wetGain.gain.value = wet * 0.85;
+
+        // Abbey Road Reverb Conditioning: keep sub-bass & piercing highs OUT of the reverb tail
+        const revHP = ctx.createBiquadFilter();
+        revHP.type = 'highpass';
+        revHP.frequency.value = 240;
+
+        const revLP = ctx.createBiquadFilter();
+        revLP.type = 'lowpass';
+        revLP.frequency.value = 2200;
+
+        const convolver = ctx.createConvolver();
+        convolver.buffer = createReverbImpulse(ctx, 4.8, 2.6);
+
+        // Master Psychoacoustic Comfort Chain
+        // 1) Remove sub-sonic ear-drum pressure (< 48 Hz)
+        const subHP = ctx.createBiquadFilter();
+        subHP.type = 'highpass';
+        subHP.Q.value = 0.7;
+        subHP.frequency.value = 48;
+
+        // 2) Tame low-end boom/pressure around 105 Hz where bass & organ meet
+        const boomDip = ctx.createBiquadFilter();
+        boomDip.type = 'peaking';
+        boomDip.frequency.value = 105;
+        boomDip.Q.value = 0.9;
+        boomDip.gain.value = -2.8;
+
+        // 3) Tame human ear-canal resonance zone (2.5 - 4 kHz) to prevent any piercing sensation
+        const harshDip = ctx.createBiquadFilter();
+        harshDip.type = 'peaking';
+        harshDip.frequency.value = 3100;
+        harshDip.Q.value = 0.85;
+        harshDip.gain.value = -5.0;
+
+        // 4) Smooth top-end roll-off (preserves acoustic piano shimmer without harshness)
+        const velvetLP = ctx.createBiquadFilter();
+        velvetLP.type = 'lowpass';
+        velvetLP.Q.value = 0.55;
+        velvetLP.frequency.value = 8200;
+
+        // Gentle glue compressor (no bass pumping)
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.knee.value = 24;
+        compressor.ratio.value = 2.2;
+        compressor.attack.value = 0.03;
+        compressor.release.value = 0.35;
+
+        const outGain = ctx.createGain();
+        outGain.gain.value = masterVolPct / 100;
+
+        dryBus.connect(dryGain);
+        revBus.connect(revHP);
+        revHP.connect(revLP);
+        revLP.connect(convolver);
+        convolver.connect(wetGain);
+
+        dryGain.connect(subHP);
+        wetGain.connect(subHP);
+        subHP.connect(boomDip);
+        boomDip.connect(harshDip);
+        harshDip.connect(velvetLP);
+        velvetLP.connect(compressor);
+        // Общее усиление (+9 дБ) и ограничитель, чтобы пики не хрипели
+        const boost = ctx.createGain();
+        boost.gain.value = 2.8;
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.25;
+        compressor.connect(boost);
+        boost.connect(limiter);
+        limiter.connect(outGain);
+        outGain.connect(ctx.destination);
+
+        return { inputBus, nearBus, midBus, farBus, dryGain, wetGain, outGain };
+      }
+
+      // --- Live Playback ---
+      function stopPlayback(resetProgress = true) {
+        if (schedulerTimer) {
+          clearInterval(schedulerTimer);
+          schedulerTimer = null;
+        }
+        activeNodes.forEach((n) => {
+          try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        });
+        activeNodes = [];
+        if (liveCtx) {
+          try { liveCtx.close(); } catch (_) {}
+          liveCtx = null;
+          liveGraph = null;
+          masterGain = null;
+          analyser = null;
+        }
+        state.isPlaying = false;
+        if (resetProgress) {
+          state.elapsed = 0;
+          updateProgressUI(0);
+        }
+        updatePlayButtonUI();
+        setStatus('Остановлено', false);
+      }
+
+      async function startPlayback(seekOffsetSec = 0) {
+        const keepScore = seekOffsetSec > 0 && state.currentScore;
+        stopPlayback(!keepScore);
+        if (!keepScore) {
+          state.currentScore = buildScore();
+        }
+        updateMetaDisplays();
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        liveCtx = new AudioCtx();
+        const myCtx = liveCtx;
+        if (state.instruments.piano.enabled && pianoLoadState !== 'error') {
+          setStatus('Загрузка сэмплов Yamaha C5...', false);
+          await decodePianoForContext(myCtx);
+          if (liveCtx !== myCtx) return;
+        }
+        const graph = buildMasterGraph(liveCtx, state.reverbMix, state.volume);
+        liveGraph = graph;
+        masterGain = graph.outGain;
+
+        analyser = liveCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.88;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        graph.outGain.connect(analyser);
+
+        state.isPlaying = true;
+        const clampedSeek = Math.max(0, Math.min(state.duration - 2, seekOffsetSec || 0));
+        state.playStartTime = liveCtx.currentTime + 0.08 - clampedSeek;
+
+        const score = state.currentScore;
+        // Skip events before seekOffsetSec
+        nextEventIdx = 0;
+        while (nextEventIdx < score.events.length && score.events[nextEventIdx].time < clampedSeek) {
+          nextEventIdx++;
+        }
+
+        updatePlayButtonUI();
+        setStatus('Воспроизведение...', true);
+
+        // Орган, синтезатор, бас и струнные, начавшиеся раньше точки перемотки, доигрывают остаток
+        score.events.slice(0, nextEventIdx).forEach((ev) => {
+          const rest = ev.time + ev.duration - clampedSeek;
+          if (rest < 1 || !['organ', 'synth', 'bass', 'pad'].includes(ev.instrument)) return;
+          const tail = { ...ev, time: clampedSeek, duration: rest };
+          activeNodes.push(...scheduleNote(liveCtx, graph, tail, state.playStartTime, state.detuneCents, state.instruments));
+        });
+
+        const lookahead = 1.6;
+
+        function tickScheduler() {
+          if (!state.isPlaying || !liveCtx) return;
+          const now = liveCtx.currentTime;
+          const elapsed = now - state.playStartTime;
+          state.elapsed = Math.max(0, elapsed);
+
+          // Update active chord & macro phase badge
+          for (let i = score.chordTimeline.length - 1; i >= 0; i--) {
+            if (elapsed >= score.chordTimeline[i].time) {
+              state.activeChordName = score.chordTimeline[i].name;
+              document.getElementById('chord-badge').textContent = state.activeChordName;
+              const pBadge = document.getElementById('phase-badge');
+              if (pBadge && score.chordTimeline[i].phaseName) {
+                pBadge.textContent = score.chordTimeline[i].phaseName;
+              }
+              break;
+            }
+          }
+          if (score.tempoCurve) {
+            const prog = Math.max(0, Math.min(1, elapsed / Math.max(1, score.totalDur)));
+            const liveBpm = score.tempoCurve.getBpm(prog);
+            const bpmEl = document.getElementById('bpm-badge');
+            if (bpmEl) bpmEl.textContent = `${liveBpm} BPM`;
+          }
+
+          // Schedule upcoming events
+          while (nextEventIdx < score.events.length && score.events[nextEventIdx].time <= elapsed + lookahead) {
+            const ev = score.events[nextEventIdx];
+            const nodes = scheduleNote(liveCtx, graph, ev, state.playStartTime, state.detuneCents, state.instruments);
+            activeNodes.push(...nodes);
+
+            // Spawn visual pulse for canvas
+            const instMeta = INSTRUMENTS_META.find((m) => m.id === ev.instrument);
+            visualPulses.push({
+              born: performance.now() + Math.max(0, (ev.time - elapsed) * 1000),
+              life: Math.min(6000, ev.duration * 700),
+              color: instMeta ? instMeta.color : '#fbbf24',
+              pitchNorm: Math.max(0, Math.min(1, (ev.midi - 36) / 48)),
+              radius: 14 + ev.velocity * 26
+            });
+
+            nextEventIdx++;
+          }
+
+          // Prune finished node references
+          if (activeNodes.length > 260) {
+            activeNodes = activeNodes.slice(-140);
+          }
+
+          updateProgressUI(elapsed);
+
+          if (elapsed >= score.totalDur + 2.5) {
+            stopPlayback(true);
+            setStatus('Композиция завершена', false);
+          }
+        }
+
+        tickScheduler();
+        schedulerTimer = setInterval(tickScheduler, 180);
+      }
+
+      // --- Offline WAV Export ---
+      function encodeWav(audioBuffer) {
+        const numCh = audioBuffer.numberOfChannels;
+        const sampleRate = audioBuffer.sampleRate;
+        const length = audioBuffer.length;
+        const bytesPerSample = 2;
+        const blockAlign = numCh * bytesPerSample;
+        const dataSize = length * blockAlign;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str) {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        }
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const chData = [];
+        for (let c = 0; c < numCh; c++) chData.push(audioBuffer.getChannelData(c));
+
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, chData[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      async function exportWav() {
+        if (state.isRendering) return;
+        state.isRendering = true;
+
+        const score = (state.currentScore || buildScore());
+        const box = document.getElementById('render-progress-box');
+        const bar = document.getElementById('render-bar');
+        const pct = document.getElementById('render-pct');
+        const statusTxt = document.getElementById('render-status-text');
+        const btn = document.getElementById('btn-export-wav');
+
+        box.classList.remove('hidden');
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        statusTxt.textContent = `Рендеринг аудио (${formatTime(score.totalDur)})...`;
+        bar.style.width = '12%';
+        pct.textContent = '12%';
+
+        try {
+          // Use 44.1kHz stereo for tracks <= 5 min, 32kHz stereo for very long tracks (10-20 min) to keep memory snappy
+          const sampleRate = score.totalDur > 360 ? 32000 : 44100;
+          const tailSec = 4.5;
+          const totalSamples = Math.ceil((score.totalDur + tailSec) * sampleRate);
+          const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          const offlineCtx = new OfflineCtx(2, totalSamples, sampleRate);
+
+          const graph = buildMasterGraph(offlineCtx, state.reverbMix, Math.max(85, state.volume));
+          if (state.instruments.piano.enabled && pianoLoadState !== 'error') {
+            await decodePianoForContext(offlineCtx);
+          }
+
+          // Schedule all events
+          for (let i = 0; i < score.events.length; i++) {
+            scheduleNote(offlineCtx, graph, score.events[i], 0.1, state.detuneCents, state.instruments);
+          }
+
+          bar.style.width = '38%';
+          pct.textContent = '38%';
+
+          // Fake smooth progress ticker during native offline render
+          let prog = 38;
+          const ticker = setInterval(() => {
+            prog = Math.min(88, prog + 4);
+            bar.style.width = prog + '%';
+            pct.textContent = prog + '%';
+          }, 220);
+
+          const rendered = await offlineCtx.startRendering();
+          clearInterval(ticker);
+
+          statusTxt.textContent = 'Кодирование 16-bit WAV...';
+          bar.style.width = '94%';
+          pct.textContent = '94%';
+
+          await new Promise((r) => setTimeout(r, 30));
+          const blob = encodeWav(rendered);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `almost_in_f_seed${state.seed}_${state.duration}s.wav`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+          bar.style.width = '100%';
+          pct.textContent = '100%';
+          showToast('WAV-файл готов и загружен');
+        } catch (err) {
+          showToast('Ошибка рендеринга WAV — попробуйте короче длительность');
+        } finally {
+          state.isRendering = false;
+          btn.disabled = false;
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          setTimeout(() => box.classList.add('hidden'), 1200);
+        }
+      }
+
+      // --- Standard MIDI File (Type 1) Export ---
+      function writeVLQ(val) {
+        const bytes = [];
+        let buffer = val & 0x7F;
+        while ((val >>= 7) > 0) {
+          buffer <<= 8;
+          buffer |= ((val & 0x7F) | 0x80);
+        }
+        while (true) {
+          bytes.push(buffer & 0xFF);
+          if (buffer & 0x80) buffer >>= 8;
+          else break;
+        }
+        return bytes;
+      }
+
+      function exportMidi() {
+        const score = (state.currentScore || buildScore());
+        const ppq = 480;
+        const bpm = 60; // 1 beat = 1 second => ticks = seconds * 480
+        const ticksPerSec = (ppq * bpm) / 60;
+
+        const tracks = [];
+
+        // Tempo track
+        const tempoEvents = [
+          0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40, // 1,000,000 us/beat (60 BPM)
+          0x00, 0xFF, 0x2F, 0x00
+        ];
+        tracks.push(tempoEvents);
+
+        // One track per enabled instrument
+        INSTRUMENTS_META.forEach((meta) => {
+          const evs = score.events.filter((e) => e.instrument === meta.id && state.instruments[meta.id].enabled);
+          if (evs.length === 0) return;
+
+          const msgs = [];
+          evs.forEach((e) => {
+            const onTick = Math.max(0, Math.round(e.time * ticksPerSec));
+            const offTick = Math.max(onTick + 20, Math.round((e.time + e.duration) * ticksPerSec));
+            const vel = Math.max(18, Math.min(120, Math.round(e.velocity * 115)));
+            msgs.push({ tick: onTick, data: [0x90 | meta.channel, e.midi, vel] });
+            msgs.push({ tick: offTick, data: [0x80 | meta.channel, e.midi, 0] });
+          });
+          msgs.sort((a, b) => a.tick - b.tick);
+
+          const bytes = [];
+          // Program Change
+          bytes.push(0x00, 0xC0 | meta.channel, meta.midiProgram);
+
+          let lastTick = 0;
+          msgs.forEach((m) => {
+            const delta = Math.max(0, m.tick - lastTick);
+            lastTick = m.tick;
+            bytes.push(...writeVLQ(delta), ...m.data);
+          });
+          bytes.push(0x00, 0xFF, 0x2F, 0x00);
+          tracks.push(bytes);
+        });
+
+        // Build full SMF binary
+        const header = [
+          0x4D, 0x54, 0x68, 0x64, // MThd
+          0x00, 0x00, 0x00, 0x06, // length 6
+          0x00, 0x01,             // format 1
+          (tracks.length >> 8) & 0xFF, tracks.length & 0xFF,
+          (ppq >> 8) & 0xFF, ppq & 0xFF
+        ];
+
+        const chunks = [...header];
+        tracks.forEach((tr) => {
+          const len = tr.length;
+          chunks.push(
+            0x4D, 0x54, 0x72, 0x6B, // MTrk
+            (len >>> 24) & 0xFF, (len >>> 16) & 0xFF, (len >>> 8) & 0xFF, len & 0xFF,
+            ...tr
+          );
+        });
+
+        const blob = new Blob([new Uint8Array(chunks)], { type: 'audio/midi' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `almost_in_f_seed${state.seed}_${state.duration}s.mid`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('MIDI-файл загружен (отдельные дорожки для DAW)');
+      }
+
+      // --- Randomize Ensemble ---
+      function randomizeInstruments() {
+        const presets = [
+          { piano: [true, 0.78], organ: [true, 0.50], synth: [true, 0.42], bass: [true, 0.45], pad: [false, 0.42], celesta: [false, 0.30] },
+          { piano: [true, 0.74], organ: [false, 0.46], synth: [true, 0.44], bass: [true, 0.42], pad: [true, 0.48], celesta: [true, 0.32] },
+          { piano: [false, 0.65], organ: [true, 0.58], synth: [true, 0.46], bass: [true, 0.44], pad: [true, 0.46], celesta: [true, 0.32] },
+          { piano: [true, 0.76], organ: [true, 0.48], synth: [true, 0.38], bass: [false, 0.40], pad: [true, 0.46], celesta: [true, 0.30] },
+          { piano: [true, 0.80], organ: [true, 0.52], synth: [false, 0.38], bass: [true, 0.46], pad: [true, 0.38], celesta: [false, 0.30] },
+          { piano: [true, 0.75], organ: [false, 0.46], synth: [true, 0.45], bass: [true, 0.48], pad: [false, 0.42], celesta: [true, 0.30] }
+        ];
+        const pick = presets[Math.floor(Math.random() * presets.length)];
+        Object.keys(pick).forEach((k) => {
+          const jitter = (Math.random() - 0.5) * 0.14;
+          state.instruments[k].enabled = pick[k][0];
+          state.instruments[k].gain = Math.max(0.25, Math.min(0.95, +(pick[k][1] + jitter).toFixed(2)));
+        });
+        renderInstrumentsUI();
+        renderActiveEnsemblePills();
+      }
+
+      // --- UI Rendering ---
+      function renderInstrumentsUI() {
+        const container = document.getElementById('instruments-list');
+        container.innerHTML = '';
+
+        INSTRUMENTS_META.forEach((meta) => {
+          const cfg = state.instruments[meta.id];
+          const card = document.createElement('div');
+          card.setAttribute('data-inst-card', meta.id);
+          card.className = `rounded-xl p-3 transition duration-150 ${cfg.enabled ? 'glass-soft inst-active-glow' : 'bg-slate-900/35 border border-slate-800/70 opacity-75'}`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${cfg.enabled ? meta.color : '#475569'}; box-shadow:${cfg.enabled ? `0 0 8px ${meta.color}` : 'none'}"></span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-xs sm:text-sm font-medium text-slate-100 truncate">${meta.name}</span>
+                    ${meta.depth ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-700/70 text-slate-400 shrink-0">${meta.depth}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${meta.desc}</div>
+                </div>
+              </div>
+              <button type="button" data-toggle="${meta.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer shrink-0 ${cfg.enabled ? 'bg-amber-400/20 text-amber-200 border border-amber-400/35' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                ${cfg.enabled ? 'Вкл' : 'Выкл'}
+              </button>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-[11px] text-slate-500 w-12">Уровень</span>
+              <input type="range" data-gain="${meta.id}" min="15" max="100" value="${Math.round(cfg.gain * 100)}" class="flex-1" ${cfg.enabled ? '' : 'disabled'} />
+              <span data-gain-val="${meta.id}" class="text-[11px] font-mono text-slate-400 w-8 text-right">${Math.round(cfg.gain * 100)}%</span>
+            </div>
+            ${meta.id === 'piano' ? `<div id="piano-sample-status" class="text-[10px] font-mono text-slate-400 mt-1.5">● Подготовка сэмплов Yamaha C5...</div>` : ''}
+          `;
+
+          container.appendChild(card);
+        });
+
+        // Bind events
+        container.querySelectorAll('[data-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle');
+            const enabledCount = Object.values(state.instruments).filter((x) => x.enabled).length;
+            if (state.instruments[id].enabled && enabledCount <= 1) {
+              showToast('Должен остаться хотя бы один инструмент');
+              return;
+            }
+            state.instruments[id].enabled = !state.instruments[id].enabled;
+            renderInstrumentsUI();
+            renderActiveEnsemblePills();
+            if (state.isPlaying) startPlayback(state.elapsed);
+          });
+        });
+
+        updatePianoStatusPill();
+        container.querySelectorAll('[data-gain]').forEach((slider) => {
+          slider.addEventListener('input', () => {
+            const id = slider.getAttribute('data-gain');
+            const v = Number(slider.value);
+            state.instruments[id].gain = v / 100;
+            const lbl = container.querySelector(`[data-gain-val="${id}"]`);
+            if (lbl) lbl.textContent = v + '%';
+          });
+          slider.addEventListener('change', () => {
+            state.currentScore = buildScore();
+          });
+        });
+      }
+
+      function renderActiveEnsemblePills() {
+        const box = document.getElementById('active-ensemble-pills');
+        box.innerHTML = '';
+        INSTRUMENTS_META.forEach((meta) => {
+          if (!state.instruments[meta.id].enabled) return;
+          const pill = document.createElement('span');
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/75 border border-slate-700/70 text-[11px] text-slate-200 backdrop-blur';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${meta.color}"></span>${meta.name}`;
+          box.appendChild(pill);
+        });
+      }
+
+      function updateMetaDisplays() {
+        document.getElementById('seed-display').textContent = state.seed;
+        document.getElementById('input-seed').value = state.seed;
+        document.getElementById('time-total').textContent = formatTime(state.duration);
+        document.getElementById('val-duration').textContent = formatDurationLabel(state.duration);
+        const arcTxt = state.currentScore?.tempoCurve?.name ? ` • ${state.currentScore.tempoCurve.name}` : '';
+        document.getElementById('motif-label').textContent = state.motifStyleLabel + arcTxt;
+        if (state.currentScore?.tempoCurve) {
+          const bpmEl = document.getElementById('bpm-badge');
+          if (bpmEl) bpmEl.textContent = `${state.currentScore.tempoCurve.getBpm(0)} BPM`;
+        }
+        document.getElementById('chord-badge').textContent = state.activeChordName;
+        const keyName = KEY_NAMES_FROM_F[String(state.keyOffset || 0)] || 'F';
+        document.getElementById('key-badge').textContent = `Тональность: ${keyName} (+${state.detuneCents}¢)`;
+      }
+
+      function updateProgressUI(elapsedSec) {
+        const pct = Math.min(100, (elapsedSec / Math.max(1, state.duration)) * 100);
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('time-current').textContent = formatTime(elapsedSec);
+      }
+
+      function updatePlayButtonUI() {
+        const label = document.getElementById('play-label');
+        const icon = document.getElementById('play-icon');
+        if (state.isPlaying) {
+          label.textContent = 'Перезапустить';
+          icon.setAttribute('data-lucide', 'rotate-ccw');
+        } else {
+          label.textContent = 'Слушать';
+          icon.setAttribute('data-lucide', 'play');
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function setStatus(text, active) {
+        document.getElementById('status-text').textContent = text;
+        const dot = document.getElementById('status-dot');
+        dot.className = active
+          ? 'w-2 h-2 rounded-full bg-teal-400 pulse-dot'
+          : 'w-2 h-2 rounded-full bg-slate-500';
+      }
+
+      // --- Ambient Canvas Visualizer ---
+      const canvas = document.getElementById('ambient-canvas');
+      const c2d = canvas.getContext('2d');
+      let animId = null;
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawAmbient(now) {
+        const w = canvas.clientWidth || 600;
+        const h = canvas.clientHeight || 240;
+
+        // Pure black OLED canvas background
+        c2d.fillStyle = '#000000';
+        c2d.fillRect(0, 0, w, h);
+
+        // Compute audio energy if playing
+        let energy = 0.08;
+        if (analyser && freqData && state.isPlaying) {
+          analyser.getByteFrequencyData(freqData);
+          let sum = 0;
+          for (let i = 0; i < 48; i++) sum += freqData[i];
+          energy = 0.12 + (sum / (48 * 255)) * 1.1;
+        }
+
+        // Flowing aurora sine ribbons
+        const t = now * 0.00045;
+        const ribbons = [
+          { color: 'rgba(143, 195, 196, 0.13)', amp: 24, freq: 0.0055, speed: 1.0, yOff: 0.56 },
+          { color: 'rgba(239, 201, 160, 0.11)', amp: 18, freq: 0.0072, speed: -0.7, yOff: 0.50 },
+          { color: 'rgba(169, 200, 232, 0.10)', amp: 28, freq: 0.0042, speed: 0.5, yOff: 0.62 }
+        ];
+
+        ribbons.forEach((r) => {
+          c2d.beginPath();
+          const baseY = h * r.yOff;
+          c2d.moveTo(0, h);
+          for (let x = 0; x <= w; x += 8) {
+            const y = baseY + Math.sin(x * r.freq + t * r.speed * 2.2) * (r.amp * (0.7 + energy * 0.9))
+                            + Math.cos(x * r.freq * 0.5 - t * 1.3) * 10;
+            c2d.lineTo(x, y);
+          }
+          c2d.lineTo(w, h);
+          c2d.closePath();
+          c2d.fillStyle = r.color;
+          c2d.fill();
+        });
+
+        // Expanding meditative note ripples
+        visualPulses = visualPulses.filter((p) => now < p.born + p.life);
+        visualPulses.forEach((p) => {
+          if (now < p.born) return;
+          const age = (now - p.born) / p.life;
+          const x = w * (0.14 + p.pitchNorm * 0.72);
+          const y = h * (0.70 - p.pitchNorm * 0.36);
+          const rad = p.radius + age * 75;
+          const alpha = (1 - age) * 0.55;
+
+          c2d.beginPath();
+          c2d.arc(x, y, rad, 0, Math.PI * 2);
+          c2d.strokeStyle = p.color;
+          c2d.globalAlpha = alpha;
+          c2d.lineWidth = 1.6;
+          c2d.stroke();
+
+          c2d.beginPath();
+          c2d.arc(x, y, Math.max(2, p.radius * 0.28 * (1 - age)), 0, Math.PI * 2);
+          c2d.fillStyle = p.color;
+          c2d.globalAlpha = alpha * 0.9;
+          c2d.fill();
+          c2d.globalAlpha = 1;
+        });
+
+        // Subtle glowing Seed Tempo/BPM Curve overlay (shows where accelerations & relaxations happen!)
+        if (state.currentScore && state.currentScore.tempoCurve) {
+          const tc = state.currentScore.tempoCurve;
+          const padX = 16;
+          const baseBottom = h - 14;
+          const curveH = 44;
+
+          c2d.beginPath();
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const p = i / steps;
+            const mul = tc.getMultiplier(p);
+            const norm = Math.max(0, Math.min(1, (mul - 0.60) / 1.05));
+            const x = padX + p * (w - padX * 2);
+            const y = baseBottom - norm * curveH;
+            if (i === 0) c2d.moveTo(x, y);
+            else c2d.lineTo(x, y);
+          }
+          c2d.strokeStyle = 'rgba(239, 201, 160, 0.32)';
+          c2d.lineWidth = 1.5;
+          c2d.stroke();
+
+          // Live playhead dot gliding along the tempo curve
+          const curProg = Math.max(0, Math.min(1, state.elapsed / Math.max(1, state.duration)));
+          const curMul = tc.getMultiplier(curProg);
+          const curNorm = Math.max(0, Math.min(1, (curMul - 0.60) / 1.05));
+          const dotX = padX + curProg * (w - padX * 2);
+          const dotY = baseBottom - curNorm * curveH;
+          c2d.beginPath();
+          c2d.arc(dotX, dotY, 3.5, 0, Math.PI * 2);
+          c2d.fillStyle = '#efc9a0';
+          c2d.fill();
+        }
+
+        animId = requestAnimationFrame(drawAmbient);
+      }
+
+      // --- Wire Controls ---
+      function bindEvents() {
+        document.getElementById('btn-play').addEventListener('click', () => startPlayback(0));
+
+        // Click on timeline to jump to any minute/phase immediately
+        document.getElementById('progress-track').addEventListener('click', (e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(0.98, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          const targetSec = ratio * state.duration;
+          if (!state.currentScore) state.currentScore = buildScore();
+          startPlayback(targetSec);
+          const phase = getMacroPhase(ratio);
+          showToast(`Перемотка: ${formatTime(targetSec)} (${phase.name})`);
+        });
+        document.getElementById('btn-stop').addEventListener('click', () => stopPlayback(true));
+
+        document.getElementById('btn-new-motif').addEventListener('click', () => {
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          state.currentScore = buildScore();
+          updateMetaDisplays();
+          showToast(`Новый мотив: ${state.motifStyleLabel} (Seed ${state.seed})`);
+          if (state.isPlaying) startPlayback();
+        });
+
+        document.getElementById('btn-random-instruments').addEventListener('click', () => {
+          randomizeInstruments();
+          showToast('Случайный состав инструментов обновлён');
+          if (state.isPlaying) startPlayback(state.elapsed);
+        });
+
+        document.getElementById('btn-tranquillity-preset').addEventListener('click', () => {
+          state.droneMode = false;
+          state.waterDivinerMode = false;
+          state.tranquillityMode = true;
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          // Pick F or a neighboring key (Eb, E, F, F#, G) weighted toward F and its immediate neighbors
+          const neighborOffsets = [0, 0, -1, 1, -2, 2];
+          state.keyOffset = neighborOffsets[Math.floor(Math.random() * neighborOffsets.length)];
+          state.scale = 'major';
+          state.pace = 'very_slow';
+          state.detuneCents = 36;
+          state.reverbMix = 82;
+          state.density = 34;
+
+          // Expressive Almost in F ensemble: Clear Acoustic/Felt Piano + Present Warm Organ + Soft Contrabass
+          state.instruments.piano   = { enabled: true, gain: 0.86 };
+          state.instruments.organ   = { enabled: true, gain: 0.46 };
+          state.instruments.synth   = { enabled: true, gain: 0.38 };
+          state.instruments.bass    = { enabled: true, gain: 0.42 };
+          state.instruments.pad     = { enabled: Math.random() < 0.35, gain: 0.30 };
+          state.instruments.celesta = { enabled: false, gain: 0.26 };
+
+          // Sync UI controls
+          document.getElementById('select-scale').value = state.scale;
+          document.getElementById('select-pace').value = state.pace;
+          document.getElementById('slider-detune').value = state.detuneCents;
+          document.getElementById('val-detune').textContent = `+${state.detuneCents} центов`;
+          document.getElementById('slider-reverb').value = state.reverbMix;
+          document.getElementById('val-reverb').textContent = state.reverbMix + '%';
+          document.getElementById('slider-density').value = state.density;
+          document.getElementById('val-density').textContent = state.density + '%';
+
+          renderInstrumentsUI();
+          renderActiveEnsemblePills();
+          state.currentScore = buildScore();
+          if (state.currentScore.chordTimeline[0]) {
+            state.activeChordName = state.currentScore.chordTimeline[0].name;
+          }
+          updateMetaDisplays();
+
+          const keyName = KEY_NAMES_FROM_F[String(state.keyOffset)] || 'F';
+          showToast(`Вариация Almost in F • ${keyName} (+36¢) • ${state.motifStyleLabel}`);
+          startPlayback();
+        });
+
+        document.getElementById('btn-drone-preset').addEventListener('click', () => {
+          state.tranquillityMode = false;
+          state.waterDivinerMode = false;
+          state.droneMode = true;
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          const neighborOffsets = [0, 0, -1, 1, -2, 2];
+          state.keyOffset = neighborOffsets[Math.floor(Math.random() * neighborOffsets.length)];
+          state.scale = 'major';
+          state.pace = 'very_slow';
+          state.detuneCents = 36;
+          state.reverbMix = 84;
+          state.density = 30;
+
+          state.instruments.piano   = { enabled: true, gain: 0.88 };
+          state.instruments.organ   = { enabled: true, gain: 0.42 };
+          state.instruments.synth   = { enabled: true, gain: 0.32 };
+          state.instruments.bass    = { enabled: true, gain: 0.46 };
+          state.instruments.pad     = { enabled: false, gain: 0.28 };
+          state.instruments.celesta = { enabled: false, gain: 0.24 };
+
+          document.getElementById('select-scale').value = state.scale;
+          document.getElementById('select-pace').value = state.pace;
+          document.getElementById('slider-detune').value = state.detuneCents;
+          document.getElementById('val-detune').textContent = `+${state.detuneCents} центов`;
+          document.getElementById('slider-reverb').value = state.reverbMix;
+          document.getElementById('val-reverb').textContent = state.reverbMix + '%';
+          document.getElementById('slider-density').value = state.density;
+          document.getElementById('val-density').textContent = state.density + '%';
+
+          renderInstrumentsUI();
+          renderActiveEnsemblePills();
+          state.currentScore = buildScore();
+          if (state.currentScore.chordTimeline[0]) {
+            state.activeChordName = state.currentScore.chordTimeline[0].name;
+          }
+          updateMetaDisplays();
+
+          const keyName = KEY_NAMES_FROM_F[String(state.keyOffset)] || 'F';
+          showToast(`Дрон-эмбиент (оригинал) • ${keyName} (+36¢)`);
+          startPlayback(0);
+        });
+
+        document.getElementById('btn-water-diviner-preset').addEventListener('click', () => {
+          state.tranquillityMode = false;
+          state.droneMode = false;
+          state.waterDivinerMode = true;
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          state.keyOffset = 0;
+          state.scale = 'major';
+          state.pace = 'slow';
+          state.detuneCents = 0;
+          state.reverbMix = 42;
+          state.density = 55;
+
+          state.instruments.piano   = { enabled: true,  gain: 0.94 };
+          state.instruments.organ   = { enabled: false, gain: 0.34 };
+          state.instruments.synth   = { enabled: true,  gain: 0.24 };
+          state.instruments.bass    = { enabled: false, gain: 0.32 };
+          state.instruments.pad     = { enabled: false, gain: 0.28 };
+          state.instruments.celesta = { enabled: false, gain: 0.24 };
+
+          document.getElementById('select-scale').value = state.scale;
+          document.getElementById('select-pace').value = state.pace;
+          document.getElementById('slider-detune').value = state.detuneCents;
+          document.getElementById('val-detune').textContent = `+${state.detuneCents} центов`;
+          document.getElementById('slider-reverb').value = state.reverbMix;
+          document.getElementById('val-reverb').textContent = state.reverbMix + '%';
+          document.getElementById('slider-density').value = state.density;
+          document.getElementById('val-density').textContent = state.density + '%';
+
+          renderInstrumentsUI();
+          renderActiveEnsemblePills();
+          state.currentScore = buildScore();
+          if (state.currentScore.chordTimeline[0]) {
+            state.activeChordName = state.currentScore.chordTimeline[0].name;
+          }
+          updateMetaDisplays();
+          showToast(`Water Diviner • Живой рояль Yamaha C5 • Seed ${state.seed}`);
+          startPlayback(0);
+        });
+
+        document.getElementById('btn-handpan-test').addEventListener('click', () => {
+          state.droneMode = false;
+          state.waterDivinerMode = false;
+          state.tranquillityMode = true;
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          state.keyOffset = 0;
+          state.scale = 'pentatonic';
+          state.pace = 'slow';
+          state.detuneCents = 0;
+          state.reverbMix = 74;
+          state.density = 42;
+
+          state.instruments.piano   = { enabled: true,  gain: 0.84 };
+          state.instruments.organ   = { enabled: true,  gain: 0.34 };
+          state.instruments.synth   = { enabled: true,  gain: 0.24 };
+          state.instruments.bass    = { enabled: true,  gain: 0.36 };
+          state.instruments.pad     = { enabled: false, gain: 0.28 };
+          state.instruments.handpan = { enabled: true,  gain: 0.58 };
+          state.instruments.celesta = { enabled: false, gain: 0.24 };
+
+          document.getElementById('select-scale').value = state.scale;
+          document.getElementById('select-pace').value = state.pace;
+          document.getElementById('slider-detune').value = state.detuneCents;
+          document.getElementById('val-detune').textContent = `+${state.detuneCents} центов`;
+          document.getElementById('slider-reverb').value = state.reverbMix;
+          document.getElementById('val-reverb').textContent = state.reverbMix + '%';
+          document.getElementById('slider-density').value = state.density;
+          document.getElementById('val-density').textContent = state.density + '%';
+
+          renderInstrumentsUI();
+          renderActiveEnsemblePills();
+          state.currentScore = buildScore();
+          if (state.currentScore.chordTimeline[0]) {
+            state.activeChordName = state.currentScore.chordTimeline[0].name;
+          }
+          updateMetaDisplays();
+          showToast(`Тест: Ханг (3 план) + Рояль Yamaha C5 • Seed ${state.seed}`);
+          startPlayback(0);
+        });
+
+        document.getElementById('btn-randomize-all').addEventListener('click', () => {
+          state.droneMode = false;
+          state.waterDivinerMode = false;
+          state.tranquillityMode = false;
+          state.keyOffset = 0;
+          state.seed = Math.floor(10000 + Math.random() * 89999);
+          randomizeInstruments();
+          state.currentScore = buildScore();
+          updateMetaDisplays();
+          showToast(`Новый состав и мотив (Seed ${state.seed})`);
+          if (state.isPlaying) startPlayback();
+        });
+
+        // Duration presets
+        document.querySelectorAll('.dur-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sec = Number(btn.getAttribute('data-sec'));
+            state.duration = sec;
+            document.getElementById('slider-duration').value = sec;
+            document.querySelectorAll('.dur-btn').forEach((b) => {
+              b.className = 'dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer';
+            });
+            btn.className = 'dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-400/40 transition cursor-pointer';
+            state.currentScore = buildScore();
+            updateMetaDisplays();
+            if (state.isPlaying) startPlayback();
+          });
+        });
+
+        document.getElementById('slider-duration').addEventListener('input', (e) => {
+          state.duration = Number(e.target.value);
+          document.querySelectorAll('.dur-btn').forEach((b) => {
+            const match = Number(b.getAttribute('data-sec')) === state.duration;
+            b.className = match
+              ? 'dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-400/40 transition cursor-pointer'
+              : 'dur-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer';
+          });
+          updateMetaDisplays();
+        });
+        document.getElementById('slider-duration').addEventListener('change', () => {
+          state.currentScore = buildScore();
+          if (state.isPlaying) startPlayback();
+        });
+
+        // Seed input
+        document.getElementById('input-seed').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          state.seed = Number.isFinite(val) && val > 0 ? val : 48291;
+          state.currentScore = buildScore();
+          updateMetaDisplays();
+          if (state.isPlaying) startPlayback();
+        });
+
+        // Volume
+        document.getElementById('slider-volume').addEventListener('input', (e) => {
+          state.volume = Number(e.target.value);
+          document.getElementById('val-volume').textContent = state.volume + '%';
+          if (masterGain && liveCtx) {
+            masterGain.gain.setTargetAtTime(state.volume / 100, liveCtx.currentTime, 0.05);
+          }
+        });
+
+        // Scale & Pace
+        document.getElementById('select-scale').addEventListener('change', (e) => {
+          state.tranquillityMode = false;
+          state.droneMode = false;
+          state.keyOffset = 0;
+          state.scale = e.target.value;
+          state.currentScore = buildScore();
+          if (state.currentScore.chordTimeline[0]) {
+            state.activeChordName = state.currentScore.chordTimeline[0].name;
+          }
+          updateMetaDisplays();
+          if (state.isPlaying) startPlayback();
+        });
+
+        document.getElementById('select-pace').addEventListener('change', (e) => {
+          state.pace = e.target.value;
+          state.currentScore = buildScore();
+          if (state.isPlaying) startPlayback();
+        });
+
+        // Detune
+        document.getElementById('slider-detune').addEventListener('input', (e) => {
+          state.detuneCents = Number(e.target.value);
+          document.getElementById('val-detune').textContent = `+${state.detuneCents} центов`;
+          updateMetaDisplays();
+        });
+        document.getElementById('slider-detune').addEventListener('change', () => {
+          if (state.isPlaying) startPlayback(state.elapsed);
+        });
+
+        // Reverb
+        document.getElementById('slider-reverb').addEventListener('input', (e) => {
+          state.reverbMix = Number(e.target.value);
+          document.getElementById('val-reverb').textContent = state.reverbMix + '%';
+          if (liveGraph && liveCtx) {
+            const wet = state.reverbMix / 100;
+            liveGraph.dryGain.gain.setTargetAtTime(1 - wet * 0.42, liveCtx.currentTime, 0.05);
+            liveGraph.wetGain.gain.setTargetAtTime(wet * 0.85, liveCtx.currentTime, 0.05);
+          }
+        });
+
+        // Density
+        document.getElementById('slider-density').addEventListener('input', (e) => {
+          state.density = Number(e.target.value);
+          document.getElementById('val-density').textContent = state.density + '%';
+        });
+        document.getElementById('slider-density').addEventListener('change', () => {
+          state.currentScore = buildScore();
+          if (state.isPlaying) startPlayback();
+        });
+
+        // Exports
+        document.getElementById('btn-export-wav').addEventListener('click', exportWav);
+        document.getElementById('btn-export-midi').addEventListener('click', exportMidi);
+
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      // --- Init ---
+      window.addEventListener('DOMContentLoaded', () => {
+        if (window.lucide) window.lucide.createIcons();
+        state.currentScore = buildScore();
+        renderInstrumentsUI();
+        renderActiveEnsemblePills();
+        preloadPianoRaw();
+        updateMetaDisplays();
+        bindEvents();
+        resizeCanvas();
+        if (animId) cancelAnimationFrame(animId);
+        animId = requestAnimationFrame(drawAmbient);
+      });
+    })();
+  </script>
+</body>
+</html>
