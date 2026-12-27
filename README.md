@@ -1,6 +1,7 @@
 # Almost in F — Генератор медитативной музыки
 
 Одностраничное веб-приложение на Web Audio API для генерации медленной эмбиент- и неоклассической музыки прямо в браузере (вдохновлено *Almost in F – Tranquillity* и *The Water Diviner*).
+
 Попробовать онлайн можно по ссылке: https://killzoid1.github.io/Ambient-sound-generator/
 
 ## Возможности
